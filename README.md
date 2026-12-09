@@ -8,7 +8,7 @@ Application mobile React Native destinée aux techniciens de Thermia Services (e
 - ROUSSEL Paul
 - MASKER Samy
 
-Formateur : MohaBelka (GitHub)
+Formateur : Mohammed
 
 ## Contexte
 
