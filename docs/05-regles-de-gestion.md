@@ -14,10 +14,10 @@ durer plusieurs jours (à valider, M5).
 
 | De | Vers | Condition | Règle |
 |---|---|---|---|
-| Planifiée | En route | Le technicien part vers l'intervention | RG03 |
-| Planifiée ou En route | Sur place | Le technicien arrive chez le client | RG04 |
-| Sur place | Terminée | Compte rendu rempli et signature du client | RG08 |
-| Sur place | Client absent | Motif choisi | RG09 |
+| Planifiée | En route | Le technicien part vers l'intervention | RG06 |
+| Planifiée ou En route | Sur place | Le technicien arrive chez le client | RG07 |
+| Sur place | Terminée | Compte rendu rempli et signature du client | RG20 |
+| Sur place | Client absent | Motif choisi | RG11 |
 
 Toute autre transition est refusée au technicien.
 
