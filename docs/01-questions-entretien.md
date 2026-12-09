@@ -3,7 +3,7 @@
 Client : Thermia Services (interlocuteur : Karim Benali, directeur des opérations)
 Projet : Thermia Terrain, application mobile des techniciens
 
-## 1. Compréhension du besoin (à faire valider par Karim)
+## 1. Compréhension du besoin (à faire valider par le client)
 
 **Objectif** : supprimer le papier en permettant aux techniciens de gérer leurs interventions
 depuis un téléphone, y compris sans réseau, et de donner aux planificateurs une vue en temps réel.
