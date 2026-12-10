@@ -64,3 +64,11 @@ Les points marqués **(à valider)** dépendent des réponses du client. Les ré
 
 T1 (durée hors ligne), T2 (conflits), T5 (session), U1 (périmètre des interventions),
 U4 (versions Android et iOS), D1 à D6 (données personnelles et RGPD).
+
+## 7. Compléments issus de l'entretien (10/12/2026)
+
+- **ENF27** : les données d'une intervention ne restent sur le téléphone que le temps d'être envoyées, puis sont supprimées une fois leur réception confirmée par le serveur.
+- **ENF28** : les données peuvent être archivées côté serveur après leur envoi ; la durée d'archivage n'a pas été précisée (à confirmer).
+
+Réponses obtenues à l'entretien : T1 (2 photos par intervention), T2 (technicien en lecture seule), D1 à D3 (stockage temporaire, archivage possible).
+Restent à valider : T5, U1, U4, D4, D5, D6.

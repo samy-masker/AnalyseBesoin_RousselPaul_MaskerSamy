@@ -5,16 +5,16 @@ au format Given / When / Then. Les règles de gestion citées sont dans
 `docs/05-regles-de-gestion.md`, les contraintes transverses dans
 `docs/06-exigences-non-fonctionnelles.md`.
 
-Les priorités seront revues après l'entretien avec le client.
+Priorités mises à jour après l'entretien client du 10/12/2026 (voir `docs/02-compte-rendu.md`).
 
 ## Récapitulatif
 
 | Priorité | Nombre | User stories |
 |---|---|---|
-| Must | 12 | US01 à US08, US10 à US13 |
-| Should | 5 | US09, US14, US15, US16, US17 |
-| Could | 4 | US18, US19, US20, US21 |
-| Won't | 6 | voir la section "Hors périmètre" |
+| Must | 11 | US01 à US08, US11 à US13 |
+| Should | 5 | US09, US14, US15, US17, US19 |
+| Could | 3 | US10, US20, US21 |
+| Won't | 8 | voir la section "Hors périmètre" |
 
 | N° | User story | Priorité | Règles liées |
 |---|---|---|---|
@@ -27,20 +27,20 @@ Les priorités seront revues après l'entretien avec le client.
 | US07 | Rédiger le compte rendu | Must | RG14 |
 | US08 | Saisir les pièces utilisées | Must | RG15, RG16 |
 | US09 | Prendre des photos | Should | RG17 |
-| US10 | Faire signer le client | Must | RG18, RG19 |
-| US11 | Vérifier et clôturer l'intervention | Must | RG10, RG20, RG21 |
+| US10 | Faire signer le client | Could | RG18, RG19 |
+| US11 | Vérifier et clôturer l'intervention | Must | RG10, RG20, RG21, RG30 |
 | US12 | Travailler sans réseau | Must | RG22 |
-| US13 | Synchroniser au retour du réseau | Must | RG23, RG24, RG26 |
+| US13 | Synchroniser au retour du réseau | Must | RG23, RG24, RG26, RG31 |
 | US14 | Suivre la file de synchronisation | Should | RG25 |
 | US15 | Appeler le client et lancer l'itinéraire | Should | RG29 |
-| US16 | Prévenir le client que le technicien est en route | Should | RG27 |
+| US16 | Prévenir le client que le technicien est en route | Won't (V1) | RG27 supprimée |
 | US17 | Rester connecté pendant la journée | Should | RG05 |
-| US18 | Envoyer le bon en PDF au client | Could | RG28 |
-| US19 | Gérer une intervention sur plusieurs jours | Could | RG13 |
+| US18 | Envoyer le bon en PDF au client | Won't (V1) | RG28 supprimée |
+| US19 | Gérer une intervention sur plusieurs jours | Should | RG13 |
 | US20 | Consulter l'historique à la même adresse | Could | - |
 | US21 | Dicter le compte rendu | Could | - |
 
-## Must
+## Détail des user stories
 
 ### US01 - Se connecter
 
@@ -68,6 +68,7 @@ En tant que technicien, je veux ouvrir la fiche détaillée (client, adresse, é
 
 - Given une intervention dans ma liste, When je la touche, Then la fiche s'ouvre avec toutes les informations et uniquement les actions possibles pour son statut.
 - Given je suis hors ligne, When j'ouvre la fiche, Then elle s'affiche complètement depuis les données du téléphone.
+- Given je consulte la fiche, When je veux changer une information (client, adresse, travaux), Then c'est impossible : le technicien ne modifie que le statut et le compte rendu.
 
 ### US04 - Signaler que je pars
 
@@ -94,7 +95,7 @@ En tant que technicien, je veux indiquer que je suis arrivé, afin de tracer mon
 En tant que technicien, je veux déclarer le client absent avec un motif, afin de garder une preuve de mon passage.
 
 - Given je suis "Sur place", When je choisis "Client absent", Then je dois sélectionner un motif et je peux ajouter une photo avant de valider.
-- Given j'ai validé, When je reviens à la fiche, Then le statut est "Client absent", je ne peux plus la modifier et le planificateur la voit après synchronisation.
+- Given j'ai validé, When je reviens à la fiche, Then le statut est "Client absent", je ne peux plus la modifier et le planificateur est alerté dès la synchronisation (c'est lui qui replanifie).
 
 ### US07 - Rédiger le compte rendu
 
@@ -114,13 +115,23 @@ En tant que technicien, je veux lister les pièces posées avec leur quantité, 
 - Given l'écran "Pièces", When je recherche une référence ou un libellé et indique une quantité, Then la pièce est ajoutée à la liste avec sa quantité.
 - Given une pièce ajoutée par erreur, When je la supprime avant la clôture, Then elle disparaît après une confirmation.
 
+### US09 - Prendre des photos
+
+**Priorité** : Should (le client prévoit 2 photos par intervention : avant et après)
+
+En tant que technicien, je veux photographier l'installation, afin de garder une trace de l'état avant et après.
+
+- Given je suis "Sur place", When je prends une photo depuis l'appli, Then une miniature apparaît dans l'intervention.
+- Given je valide une photo, When elle est enregistrée, Then elle est stockée dans l'espace privé de l'appli et pas dans la galerie personnelle.
+- Given j'ai déjà 10 photos, When j'en ajoute une 11e, Then un message m'indique la limite.
+
 ### US10 - Faire signer le client
 
-**Priorité** : Must (la signature est exigée pour clôturer, voir US11 et RG20)
+**Priorité** : Could (client : "pas dans l'immédiat, si le temps le permet" ; la signature n'est pas exigée pour clôturer)
 
 En tant que technicien, je veux que le client signe sur l'écran, afin de valider le bon sans papier.
 
-- Given le compte rendu est rempli, When le client signe dans la zone prévue et saisit son nom, Then la signature est enregistrée avec son nom et l'horodatage.
+- Given le récapitulatif de l'intervention est affiché, When le client signe dans la zone prévue et saisit son nom, Then la signature est enregistrée avec son nom et l'horodatage.
 - Given la zone de signature est vide, When je valide, Then la validation est refusée avec un message et un bouton "Effacer" permet de recommencer.
 
 ### US11 - Vérifier et clôturer l'intervention
@@ -129,8 +140,9 @@ En tant que technicien, je veux que le client signe sur l'écran, afin de valide
 
 En tant que technicien, je veux relire un récapitulatif puis clôturer, afin de terminer proprement l'intervention.
 
-- Given compte rendu et signature présents, When je valide "Clôturer" depuis le récapitulatif, Then le statut devient "Terminée" et je ne peux plus la modifier.
+- Given le compte rendu est rempli, When je valide "Clôturer" depuis le récapitulatif, Then le statut devient "Terminée" et je ne peux plus la modifier.
 - Given un élément obligatoire manque, When j'ouvre le récapitulatif, Then le bouton "Clôturer" est désactivé et l'élément manquant est signalé avec un lien direct vers l'écran concerné.
+- Given le récapitulatif est affiché, When je le présente au client, Then il y retrouve le compte rendu, les pièces et les photos avant de signer (si la signature est activée).
 
 ### US12 - Travailler sans réseau
 
@@ -149,18 +161,7 @@ En tant que technicien, je veux que mes données partent seules dès que le rés
 
 - Given des actions en attente, When le réseau revient, Then elles sont envoyées dans l'ordre chronologique sans action de ma part, avec un indicateur "Synchronisation en cours".
 - Given la connexion coupe pendant l'envoi, When le réseau revient, Then l'envoi reprend sans perte ni doublon.
-
-## Should
-
-### US09 - Prendre des photos
-
-**Priorité** : Should
-
-En tant que technicien, je veux photographier l'installation, afin de garder une trace de l'état avant et après.
-
-- Given je suis "Sur place", When je prends une photo depuis l'appli, Then une miniature apparaît dans l'intervention.
-- Given je valide une photo, When elle est enregistrée, Then elle est stockée dans l'espace privé de l'appli et pas dans la galerie personnelle.
-- Given j'ai déjà 10 photos, When j'en ajoute une 11e, Then un message m'indique la limite.
+- Given le serveur a confirmé la réception des données d'une intervention, When la synchronisation se termine, Then ces données sont supprimées du téléphone (jamais avant la confirmation).
 
 ### US14 - Suivre la file de synchronisation
 
@@ -181,7 +182,7 @@ En tant que technicien, je veux appeler le client et ouvrir le GPS depuis la fic
 
 ### US16 - Prévenir le client que le technicien est en route
 
-**Priorité** : Should
+**Priorité** : Won't (V1) - le client demande seulement d'informer le planificateur ; aucun SMS au client en première version
 
 En tant que client, je veux recevoir un SMS quand le technicien part, afin de savoir quand il arrive.
 
@@ -197,11 +198,9 @@ En tant que technicien, je veux rester connecté sans ressaisir mon mot de passe
 - Given je me suis connecté ce matin, When je rouvre l'appli sans réseau, Then je suis toujours connecté.
 - Given ma session a expiré (ex. 7 jours d'inactivité), When j'ouvre l'appli, Then l'écran de connexion s'affiche et aucune donnée non synchronisée n'est supprimée.
 
-## Could
-
 ### US18 - Envoyer le bon en PDF au client
 
-**Priorité** : Could
+**Priorité** : Won't (V1) - pas de PDF en première version ; le récapitulatif affiché à l'écran avant la signature le remplace
 
 En tant que client, je veux recevoir mon bon d'intervention en PDF, afin d'en garder une copie.
 
@@ -210,7 +209,7 @@ En tant que client, je veux recevoir mon bon d'intervention en PDF, afin d'en ga
 
 ### US19 - Gérer une intervention sur plusieurs jours
 
-**Priorité** : Could (dépend de la question M5 de l'entretien)
+**Priorité** : Should (le client confirme des interventions sur plusieurs jours ; aucun nouveau statut)
 
 En tant que technicien, je veux retrouver chaque jour un chantier de plusieurs jours, afin de reprendre là où je me suis arrêté.
 
@@ -245,3 +244,5 @@ En tant que technicien portant des gants, je veux dicter mon compte rendu, afin 
 | Envoi réel des SMS | Simulé par un appel factice (voir US16) |
 | Back-office web des planificateurs | Simulé par json-server ou sqlite |
 | Création d'intervention par le technicien | Réservée aux planificateurs (voir RG01) |
+| SMS au client au départ du technicien (US16) | Hors V1 : seul le planificateur est informé (entretien du 10/12) |
+| Bon d'intervention en PDF (US18) | Hors V1 : un récapitulatif est affiché à l'écran avant la signature |
