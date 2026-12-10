@@ -19,17 +19,35 @@ y compris sans réseau.
 
 ## État d'avancement
 
-- [ ] Étape 1 - Analyse du besoin (ce dépôt)
+- [x] Étape 1 - Analyse du besoin (ce dépôt)
 - [ ] Étape 2 - Maquette
 - [ ] Étape 3 - Diagrammes UML
 - [ ] Étape 4 - Développement React Native
+
+## Livrables de l'étape 1
+
+| Fichier | Contenu |
+|---|---|
+| `docs/01-questions-entretien.md` | Compréhension du besoin et questions pour l'entretien client |
+| `docs/02-compte-rendu.md` | Réponses obtenues à l'entretien du 10/12/2026 |
+| `docs/03-personas.md` | Deux personas : Alain (56 ans) et Théo (24 ans) |
+| `docs/04-user-stories.md` | 21 user stories priorisées (MoSCoW) avec critères Given / When / Then |
+| `docs/05-regles-de-gestion.md` | Statuts, transitions et règles de gestion numérotées |
+| `docs/06-exigences-non-fonctionnelles.md` | Hors ligne, ergonomie, sécurité, RGPD, compatibilité |
+
+## Décisions clés
+
+- Application destinée aux **techniciens uniquement** ; la partie planificateurs est simulée.
+- Fonctionnement **hors ligne** avec synchronisation automatique au retour du réseau.
+- API REST fournie par **json-server** (base `db.json`), sans backend maison pour l'instant.
+- Première version : pas de SMS au client, pas de PDF, signature facultative.
 
 ## Contenu du dépôt
 
 ```
 .
 ├── README.md
-└── docs/                  (ajouté au fil de l'analyse)
+└── docs/
     ├── 01-questions-entretien.md
     ├── 02-compte-rendu.md
     ├── 03-personas.md
@@ -86,3 +104,5 @@ Les instructions de lancement de l'application (Expo, json-server) seront ajout�
 - Messages à l'impératif avec un préfixe : `docs:`, `feat:`, `fix:`, `chore:`.
   Exemple : `docs: ajoute la liste des questions pour l'entretien client`
 - Toujours faire `git pull` avant `git push` (travail en binôme).
+- `main` est protégée : une branche par livrable (`docs/...`), puis une pull request relue
+  et approuvée par l'autre membre de l'équipe avant la fusion.
