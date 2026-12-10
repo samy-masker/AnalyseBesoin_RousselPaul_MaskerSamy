@@ -1,6 +1,6 @@
 # Étape 1 - Exigences non fonctionnelles
 
-Brouillon établi à partir de l'énoncé et du message du client, avant l'entretien.
+Document mis à jour après l'entretien client du 10/12/2026 (voir `docs/02-compte-rendu.md`).
 Les points marqués **(à valider)** dépendent des réponses du client. Les références
 (T1, U4, D2...) renvoient aux questions de `docs/01-questions-entretien.md`.
 
@@ -8,11 +8,11 @@ Les points marqués **(à valider)** dépendent des réponses du client. Les ré
 
 | N° | Exigence | Critère de vérification | Origine |
 |---|---|---|---|
-| ENF01 | L'application permet de réaliser une intervention complète sans réseau : consulter, changer le statut, saisir le compte rendu et les pièces, prendre des photos, faire signer. Cela doit tenir sur une journée de travail (à valider, T1). | En mode avion, le parcours complet est réalisable sans message bloquant. | Message du client (caves, chaufferies) ; US03, US12 |
+| ENF01 | L'application permet de réaliser une intervention complète sans réseau : consulter, changer le statut, saisir le compte rendu et les pièces, prendre des photos, faire signer si la signature est activée. Cela doit tenir pendant toute la durée de l'intervention ; le technicien est supposé reconnecté entre deux interventions. | En mode avion, le parcours complet est réalisable sans message bloquant. | Message du client (caves, chaufferies) ; US03, US12 |
 | ENF02 | Les données saisies sont enregistrées localement dès la saisie et ne sont jamais perdues (fermeture de l'application, redémarrage, batterie vide). | Après fermeture forcée puis réouverture, les données saisies sont retrouvées. | US07, US12 |
 | ENF03 | La synchronisation démarre automatiquement au retour du réseau, dans l'ordre chronologique, sans perte ni doublon, et reprend après une coupure. | Une coupure pendant l'envoi puis le retour du réseau n'entraîne ni perte ni doublon. | US13 |
 | ENF04 | L'état est visible en permanence : hors ligne, synchronisation en cours, éléments en attente, envoyés ou en erreur. | Bandeau "Hors ligne" visible ; écran de file de synchronisation. | US12, US14 |
-| ENF05 | Une règle de résolution des conflits est définie quand le bureau modifie une intervention pendant que le technicien est hors ligne (à valider, T2). | Règle documentée et vérifiée sur un cas de test. | T2 |
+| ENF05 | Un planificateur ne peut plus modifier une intervention dès qu'elle passe "Sur place" ou "Chantier en cours" ; le technicien n'envoie que son statut et son compte rendu. | Une modification du planificateur après "Sur place" est refusée et aucune donnée du technicien n'est écrasée à la synchronisation. | Entretien (T2) |
 
 ## 2. Accessibilité et ergonomie terrain
 
@@ -42,7 +42,7 @@ Les points marqués **(à valider)** dépendent des réponses du client. Les ré
 |---|---|---|---|
 | ENF18 | Seules les données nécessaires sont collectées : nom, adresse et téléphone du client, signature, photos de chantier. | Revue du modèle de données. | D1 |
 | ENF19 | Les données personnelles ont une durée de conservation définie (à valider, D2). Sur le téléphone, elles sont supprimées après synchronisation réussie et à la déconnexion (à valider, D3). | Durée documentée ; purge locale vérifiée. | D2, D3 |
-| ENF20 | Les photos ne montrent pas de personnes ni d'éléments personnels inutiles, et le client est informé de la prise de photos (à valider, D4). | Consigne affichée dans l'écran photos. | D4 |
+| ENF20 | Les photos ne montrent pas de personnes ni d'éléments personnels inutiles. L'accord du client est demandé en amont, lors de l'écriture du contrat. | Consigne affichée dans l'écran photos. | Entretien (D4) |
 | ENF21 | La position GPS du technicien n'est pas suivie en continu ; seules les heures des changements de statut sont enregistrées (à valider, D5). Le MVP n'utilise pas la géolocalisation. | Aucune collecte de position dans l'application. | D5 |
 | ENF22 | Les droits des personnes (accès, rectification, effacement) et le registre des traitements sont traités avec le client (à valider, D6). La signature sert uniquement de preuve de passage. | Point abordé lors de l'entretien. | D6 |
 
