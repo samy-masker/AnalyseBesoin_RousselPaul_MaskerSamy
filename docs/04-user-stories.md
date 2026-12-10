@@ -13,8 +13,8 @@ Priorités mises à jour après l'entretien client du 10/12/2026 (voir `docs/02-
 |---|---|---|
 | Must | 11 | US01 à US08, US11 à US13 |
 | Should | 5 | US09, US14, US15, US17, US19 |
-| Could | 3 | US10, US20, US21 |
-| Won't | 8 | voir la section "Hors périmètre" |
+| Could | 2 | US10, US21 |
+| Won't | 9 | voir la section "Hors périmètre" |
 
 | N° | User story | Priorité | Règles liées |
 |---|---|---|---|
@@ -37,7 +37,7 @@ Priorités mises à jour après l'entretien client du 10/12/2026 (voir `docs/02-
 | US17 | Rester connecté pendant la journée | Should | RG05 |
 | US18 | Envoyer le bon en PDF au client | Won't (V1) | RG28 supprimée |
 | US19 | Gérer une intervention sur plusieurs jours | Should | RG13 |
-| US20 | Consulter l'historique à la même adresse | Could | - |
+| US20 | Consulter l'historique à la même adresse | Won't (V1) | - |
 | US21 | Dicter le compte rendu | Could | - |
 
 ## Détail des user stories
@@ -94,17 +94,19 @@ En tant que technicien, je veux indiquer que je suis arrivé, afin de tracer mon
 
 En tant que technicien, je veux déclarer le client absent avec un motif, afin de garder une preuve de mon passage.
 
-- Given je suis "Sur place", When je choisis "Client absent", Then je dois sélectionner un motif et je peux ajouter une photo avant de valider.
+- Given je suis "Sur place" et l'heure d'intervention est dépassée d'au moins 15 minutes, When je choisis "Client absent", Then je dois sélectionner un motif et je peux ajouter une photo avant de valider.
+- Given l'heure d'intervention n'est pas dépassée de 15 minutes, When je veux déclarer le client absent, Then l'action est refusée et l'application indique le temps restant.
 - Given j'ai validé, When je reviens à la fiche, Then le statut est "Client absent", je ne peux plus la modifier et le planificateur est alerté dès la synchronisation (c'est lui qui replanifie).
 
 ### US07 - Rédiger le compte rendu
 
 **Priorité** : Must
 
-En tant que technicien, je veux saisir ce que j'ai fait (texte libre et choix rapides), afin de remplacer le bon papier.
+En tant que technicien responsable de l'intervention, je veux remplir le compte rendu sous forme de formulaire structuré (cases et listes de choix), afin de remplacer le bon papier.
 
-- Given je suis "Sur place", When je saisis du texte dans le compte rendu, Then il est enregistré automatiquement à chaque modification.
-- Given j'ai quitté l'écran ou l'application a été fermée, When je reviens sur l'intervention, Then je retrouve mon texte.
+- Given je suis "Sur place", When je remplis le formulaire du compte rendu, Then mes réponses sont enregistrées automatiquement à chaque modification.
+- Given j'ai quitté l'écran ou l'application a été fermée, When je reviens sur l'intervention, Then je retrouve mes réponses.
+- Given plusieurs techniciens sont sur la même intervention, When je ne suis pas le responsable, Then je ne peux pas remplir le compte rendu.
 
 ### US08 - Saisir les pièces utilisées
 
@@ -112,18 +114,19 @@ En tant que technicien, je veux saisir ce que j'ai fait (texte libre et choix ra
 
 En tant que technicien, je veux lister les pièces posées avec leur quantité, afin que le bureau puisse facturer sans me rappeler.
 
-- Given l'écran "Pièces", When je recherche une référence ou un libellé et indique une quantité, Then la pièce est ajoutée à la liste avec sa quantité.
+- Given l'écran "Pièces", When je recherche une pièce dans le catalogue et indique une quantité, Then la pièce est ajoutée à la liste avec sa quantité.
+- Given une pièce absente du catalogue, When je la cherche, Then je ne peux pas l'ajouter : seuls les planificateurs modifient le catalogue.
 - Given une pièce ajoutée par erreur, When je la supprime avant la clôture, Then elle disparaît après une confirmation.
 
 ### US09 - Prendre des photos
 
-**Priorité** : Should (le client prévoit 2 photos par intervention : avant et après)
+**Priorité** : Should (le client prévoit au minimum 2 photos, avant et après, et au maximum 50)
 
 En tant que technicien, je veux photographier l'installation, afin de garder une trace de l'état avant et après.
 
 - Given je suis "Sur place", When je prends une photo depuis l'appli, Then une miniature apparaît dans l'intervention.
 - Given je valide une photo, When elle est enregistrée, Then elle est stockée dans l'espace privé de l'appli et pas dans la galerie personnelle.
-- Given j'ai déjà 10 photos, When j'en ajoute une 11e, Then un message m'indique la limite.
+- Given j'ai déjà 50 photos, When j'en ajoute une 51e, Then un message m'indique la limite.
 
 ### US10 - Faire signer le client
 
@@ -182,7 +185,7 @@ En tant que technicien, je veux appeler le client et ouvrir le GPS depuis la fic
 
 ### US16 - Prévenir le client que le technicien est en route
 
-**Priorité** : Won't (V1) - le client demande seulement d'informer le planificateur ; aucun SMS au client en première version
+**Priorité** : Won't (V1) - aucun SMS au client en première version, seul le planificateur est informé ; envoi du SMS "En route" reporté après la V1
 
 En tant que client, je veux recevoir un SMS quand le technicien part, afin de savoir quand il arrive.
 
@@ -209,16 +212,17 @@ En tant que client, je veux recevoir mon bon d'intervention en PDF, afin d'en ga
 
 ### US19 - Gérer une intervention sur plusieurs jours
 
-**Priorité** : Should (le client confirme des interventions sur plusieurs jours ; aucun nouveau statut)
+**Priorité** : Should (le client confirme des interventions sur plusieurs jours ; statut "Chantier en cours" = proposition de l'équipe, à confirmer)
 
 En tant que technicien, je veux retrouver chaque jour un chantier de plusieurs jours, afin de reprendre là où je me suis arrêté.
 
-- Given une intervention planifiée sur 3 jours, When j'ouvre ma liste le deuxième jour, Then elle apparaît avec la mention "Jour 2/3".
-- Given la visite du jour est terminée, When je la clos, Then l'intervention reste ouverte jusqu'à la dernière visite.
+- Given une intervention planifiée sur 3 jours, When j'appuie sur "Je suis arrivé" le premier jour, Then le statut devient "Chantier en cours".
+- Given une intervention en "Chantier en cours", When j'ouvre ma liste le deuxième jour, Then elle apparaît avec la mention "Jour 2/3" sans que j'aie à changer son statut.
+- Given une intervention en "Chantier en cours", When je commence une autre intervention, Then je peux la passer "Sur place" sans être bloqué.
 
 ### US20 - Consulter l'historique à la même adresse
 
-**Priorité** : Could
+**Priorité** : Won't (V1) - le technicien n'a pas accès à ses interventions précédentes : les données sont supprimées du téléphone après synchronisation
 
 En tant que technicien, je veux voir les dernières interventions faites à cette adresse, afin de connaître l'installation avant d'arriver.
 
@@ -244,5 +248,6 @@ En tant que technicien portant des gants, je veux dicter mon compte rendu, afin 
 | Envoi réel des SMS | Simulé par un appel factice (voir US16) |
 | Back-office web des planificateurs | Simulé par json-server ou sqlite |
 | Création d'intervention par le technicien | Réservée aux planificateurs (voir RG01) |
-| SMS au client au départ du technicien (US16) | Hors V1 : seul le planificateur est informé (entretien du 10/12) |
+| SMS au client au départ du technicien (US16) | Hors V1 : seul le planificateur est informé ; envoi reporté après la V1 (entretien du 10/12) |
 | Bon d'intervention en PDF (US18) | Hors V1 : un récapitulatif est affiché à l'écran avant la signature |
+| Historique des interventions à la même adresse (US20) | Hors V1 : le technicien n'a pas accès à ses interventions précédentes (suppression après synchronisation) |
