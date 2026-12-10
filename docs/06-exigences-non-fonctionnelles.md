@@ -38,8 +38,6 @@ Les points marqués **(à valider)** dépendent des réponses du client. Les ré
 
 ## 4. RGPD et données personnelles
 
-Ces points sont des hypothèses de conception à valider avec le client, pas des conseils juridiques.
-
 | N° | Exigence | Critère de vérification | Origine |
 |---|---|---|---|
 | ENF18 | Seules les données nécessaires sont collectées : nom, adresse et téléphone du client, signature, photos de chantier. | Revue du modèle de données. | D1 |
