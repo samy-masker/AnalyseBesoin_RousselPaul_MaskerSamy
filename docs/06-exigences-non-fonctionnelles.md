@@ -73,5 +73,3 @@ U4 (versions Android et iOS), D1 à D6 (données personnelles et RGPD).
 
 Réponses obtenues à l'entretien : T1 (hors réseau seulement pendant l'intervention, 2 à 50 photos), T2, T5 (identifiant et mot de passe), T6 (aucune API existante), D2 à D6.
 Restent à valider (non abordés) : T3, T7, U3, U4, D1.
-
-Note : les exigences ENF01 à ENF26 sont à relire au regard des réponses sur le hors-ligne (seulement pendant l'intervention) et les photos (2 à 50).
