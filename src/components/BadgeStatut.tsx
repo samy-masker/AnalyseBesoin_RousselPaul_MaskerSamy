@@ -25,6 +25,9 @@ export function BadgeStatut({ statut }: Props) {
   );
 }
 
+// STYLES : l'apparence de l'écran. Rappels :
+// "flex: 1" = prend toute la place disponible ; "flexDirection: 'row'" = éléments côte à côte ;
+// "gap" = espace entre éléments ; "padding" = marge à l'intérieur ; "margin" = marge à l'extérieur.
 const styles = StyleSheet.create({
   conteneur: { flexDirection: 'row', alignItems: 'center', gap: espace.xs },
   texte: { ...typo.legende, fontWeight: '600' },

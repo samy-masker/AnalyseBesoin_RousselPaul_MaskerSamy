@@ -32,6 +32,7 @@ export default function OngletsLayout() {
           name={onglet.nom}
           options={{
             title: onglet.titre,
+            // Couleur de l'icône : bleu nuit si l'onglet est actif ("focused"), gris sinon.
             tabBarIcon: ({ focused }) => (
               <Ionicons name={focused ? onglet.plein : onglet.contour} size={24} color={focused ? couleurs.bleuNuit : couleurs.encreSecondaire} />
             ),

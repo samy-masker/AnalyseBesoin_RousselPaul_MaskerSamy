@@ -7,6 +7,7 @@
 // ============================================================
 
 // ---------- COULEURS ----------
+// "as const" : TypeScript retient les valeurs exactes et les protège contre toute modification.
 export const couleurs = {
   bleuNuit: '#14213D',               // en-têtes, onglet actif
   bleuNuitClair: '#22335A',          // fond du sélecteur Jour / Semaine
@@ -28,6 +29,7 @@ export const couleurs = {
 // ---------- TEXTES ----------
 // Police du système (SF Pro sur iPhone, Roboto sur Android) : on n'en précise pas.
 // Jamais de texte courant en dessous de 16 (lisibilité en extérieur).
+// Dans un écran : style={{ ...typo.corps }}. Les trois points "..." copient tous les réglages de typo.corps.
 export const typo = {
   nomClient: { fontSize: 28, lineHeight: 32, fontWeight: '700' },
   chiffreCle: { fontSize: 36, lineHeight: 38, fontWeight: '700' },
@@ -65,6 +67,8 @@ export type StatutCle =
 
 // libelle = texte affiché, couleur = texte et symbole,
 // fond = fond du créneau dans le planning, symbole = nom de l'icône (famille Ionicons)
+// "Record<StatutCle, ...>" : un tableau qui DOIT avoir une entrée pour chacun des 7 statuts
+// (TypeScript prévient si on en oublie un).
 export const statuts: Record<
   StatutCle,
   { libelle: string; couleur: string; fond: string; symbole: string }

@@ -71,6 +71,9 @@ export default function Connexion() {
   );
 }
 
+// STYLES : l'apparence de l'écran. Rappels :
+// "flex: 1" = prend toute la place disponible ; "flexDirection: 'row'" = éléments côte à côte ;
+// "gap" = espace entre éléments ; "padding" = marge à l'intérieur ; "margin" = marge à l'extérieur.
 const styles = StyleSheet.create({
   ecran: { flex: 1, backgroundColor: couleurs.fond },
   contenu: { flexGrow: 1 },
