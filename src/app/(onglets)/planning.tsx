@@ -1,4 +1,5 @@
-// Écran provisoire "planning" (sera remplacé par le vrai écran).
+// ECRAN PROVISOIRE "planning" : il affiche seulement son nom.
+// Il sera remplacé par le vrai écran dans un prochain commit.
 import { StyleSheet, Text, View } from 'react-native';
 import { couleurs, typo } from '../../theme';
 

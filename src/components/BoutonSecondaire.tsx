@@ -1,12 +1,16 @@
+// ============================================================
 // BOUTON SECONDAIRE : action moins importante (ex. "Appeler", "Itinéraire").
 // Fond blanc, contour gris, texte bleu nuit. Icône ET texte, comme le bouton principal.
+// Même principe que BoutonPrincipal (voir les explications dans ce fichier).
+// ============================================================
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { couleurs, espace, rayons, tailles, typo } from '../theme';
 
-// NomIcone : la liste de tous les noms d'icônes qui existent (TypeScript refuse un nom inventé).
+// NomIcone : la liste de tous les noms d'icônes qui existent.
 type NomIcone = keyof typeof Ionicons.glyphMap;
 
+// Props : les réglages donnés par l'écran qui utilise ce bouton.
 type Props = {
   texte: string;
   icone: NomIcone;
@@ -14,7 +18,6 @@ type Props = {
   desactive?: boolean;
 };
 
-// "Pressable" : une zone sur laquelle on peut appuyer (comme un bouton cliquable).
 export function BoutonSecondaire({ texte, icone, onPress, desactive = false }: Props) {
   return (
     <Pressable
@@ -30,9 +33,7 @@ export function BoutonSecondaire({ texte, icone, onPress, desactive = false }: P
   );
 }
 
-// STYLES : l'apparence de l'écran. Rappels :
-// "flex: 1" = prend toute la place disponible ; "flexDirection: 'row'" = éléments côte à côte ;
-// "gap" = espace entre éléments ; "padding" = marge à l'intérieur ; "margin" = marge à l'extérieur.
+// STYLES (rappels : voir BoutonPrincipal)
 const styles = StyleSheet.create({
   bouton: {
     flexDirection: 'row',
@@ -42,7 +43,7 @@ const styles = StyleSheet.create({
     minHeight: tailles.cibleMin,    // 48 px minimum : utilisable avec des gants
     paddingHorizontal: espace.l,
     borderRadius: rayons.interne,
-    borderWidth: 1.5,
+    borderWidth: 1.5,               // épaisseur du contour
     borderColor: couleurs.contour,
     backgroundColor: couleurs.surface,
   },

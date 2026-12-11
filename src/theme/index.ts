@@ -1,13 +1,21 @@
 // ============================================================
 // THÈME DE L'APPLICATION
 // Toutes les couleurs, tailles de texte et espaces sont ici.
-// Les écrans n'écrivent JAMAIS une couleur "en dur" : ils importent
-// ce fichier. Pour changer le look de l'appli, on ne modifie qu'ici.
+// Les écrans n'écrivent JAMAIS une couleur "en dur" : ils importent ce fichier.
+// Pour changer le look de l'appli, on ne modifie donc qu'un seul endroit.
 // Source : docs/design.md (sections 4, 5 et 6)
 // ============================================================
+//
+// POUR LIRE CE FICHIER
+// - Une ligne qui commence par // est un commentaire : l'ordinateur l'ignore.
+// - "export" rend une valeur utilisable dans les autres fichiers (grâce à "import").
+// - "const" crée une valeur qu'on ne réassignera pas.
+// - { clé: valeur, ... } est un "objet". On lit une valeur avec un point : couleurs.flamme.
+// - "as const" dit à TypeScript que ces valeurs sont figées (il retient le texte exact,
+//   par exemple '700', et pas "n'importe quel texte"). Nécessaire pour fontWeight.
 
 // ---------- COULEURS ----------
-// "as const" : TypeScript retient les valeurs exactes et les protège contre toute modification.
+// Format #RRGGBB : rouge, vert, bleu en hexadécimal (comme dans Figma).
 export const couleurs = {
   bleuNuit: '#14213D',               // en-têtes, onglet actif
   bleuNuitClair: '#22335A',          // fond du sélecteur Jour / Semaine
@@ -28,8 +36,11 @@ export const couleurs = {
 
 // ---------- TEXTES ----------
 // Police du système (SF Pro sur iPhone, Roboto sur Android) : on n'en précise pas.
+// fontSize = taille du texte, lineHeight = hauteur de ligne, fontWeight = épaisseur
+// ('400' normal, '600' demi-gras, '700' gras).
 // Jamais de texte courant en dessous de 16 (lisibilité en extérieur).
-// Dans un écran : style={{ ...typo.corps }}. Les trois points "..." copient tous les réglages de typo.corps.
+// Dans un écran : style={{ ...typo.corps }}. Les trois points "..." copient
+// tous les réglages de typo.corps dans le style.
 export const typo = {
   nomClient: { fontSize: 28, lineHeight: 32, fontWeight: '700' },
   chiffreCle: { fontSize: 36, lineHeight: 38, fontWeight: '700' },
@@ -43,9 +54,9 @@ export const typo = {
 } as const;
 
 // ---------- ESPACES ET TAILLES ----------
-// Unité de base : 4 px.
+// Unité de base : 4 px. On utilise toujours ces valeurs, jamais un nombre au hasard.
 export const espace = { xs: 4, s: 8, m: 12, l: 16, xl: 20, xxl: 24, xxxl: 32, geant: 48 } as const;
-export const rayons = { panneau: 14, interne: 10 } as const; // coins arrondis
+export const rayons = { panneau: 14, interne: 10 } as const; // arrondi des coins
 export const tailles = {
   cibleMin: 48,        // zone tactile minimale (utilisation avec des gants)
   boutonPrincipal: 56, // hauteur du bouton principal
@@ -55,6 +66,9 @@ export const tailles = {
 // ---------- STATUTS ----------
 // Les 7 statuts d'une intervention (règles de gestion RG06 à RG32).
 // Un statut s'affiche TOUJOURS avec son symbole ET son texte, jamais avec la couleur seule.
+//
+// "type" crée un type : la liste des valeurs autorisées. "|" se lit "ou".
+// Si on écrit un statut qui n'existe pas, TypeScript affiche une erreur avant même de lancer l'appli.
 // (Ce type sera remplacé par celui du fichier de types de Paul quand il sera mergé.)
 export type StatutCle =
   | 'PLANIFIEE'
@@ -65,8 +79,8 @@ export type StatutCle =
   | 'CLIENT_ABSENT'
   | 'INTERROMPUE';
 
-// libelle = texte affiché, couleur = texte et symbole,
-// fond = fond du créneau dans le planning, symbole = nom de l'icône (famille Ionicons)
+// Pour chaque statut : libelle = texte affiché, couleur = texte et symbole,
+// fond = fond du créneau dans le planning, symbole = nom de l'icône (famille Ionicons).
 // "Record<StatutCle, ...>" : un tableau qui DOIT avoir une entrée pour chacun des 7 statuts
 // (TypeScript prévient si on en oublie un).
 export const statuts: Record<
