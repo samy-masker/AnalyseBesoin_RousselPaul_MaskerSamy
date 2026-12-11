@@ -5,14 +5,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import { couleurs, typo } from '../../theme';
 
-type NomIcone = keyof typeof Ionicons.glyphMap;
-
-// Petite fonction qui fabrique l'icône d'un onglet : pleine si actif, contour sinon.
-function icone(plein: NomIcone, contour: NomIcone) {
-  return ({ color, focused }: { color: string; focused: boolean }) => (
-    <Ionicons name={focused ? plein : contour} size={24} color={color} />
-  );
-}
+// La liste des onglets. "plein" = icône de l'onglet actif, "contour" = icône des autres.
+// "nom" correspond au nom du fichier de l'écran (accueil.tsx, planning.tsx...).
+const onglets = [
+  { nom: 'accueil', titre: 'Accueil', plein: 'home', contour: 'home-outline' },
+  { nom: 'planning', titre: 'Planning', plein: 'calendar', contour: 'calendar-outline' },
+  { nom: 'synchro', titre: 'Synchro', plein: 'sync', contour: 'sync-outline' },
+  { nom: 'profil', titre: 'Profil', plein: 'person', contour: 'person-outline' },
+] as const;
 
 export default function OngletsLayout() {
   return (
@@ -25,10 +25,19 @@ export default function OngletsLayout() {
         tabBarStyle: { backgroundColor: couleurs.surface },
       }}
     >
-      <Tabs.Screen name="accueil" options={{ title: 'Accueil', tabBarIcon: icone('home', 'home-outline') }} />
-      <Tabs.Screen name="planning" options={{ title: 'Planning', tabBarIcon: icone('calendar', 'calendar-outline') }} />
-      <Tabs.Screen name="synchro" options={{ title: 'Synchro', tabBarIcon: icone('sync', 'sync-outline') }} />
-      <Tabs.Screen name="profil" options={{ title: 'Profil', tabBarIcon: icone('person', 'person-outline') }} />
+      {/* On crée un onglet pour chaque élément de la liste ci-dessus */}
+      {onglets.map((onglet) => (
+        <Tabs.Screen
+          key={onglet.nom}
+          name={onglet.nom}
+          options={{
+            title: onglet.titre,
+            tabBarIcon: ({ focused }) => (
+              <Ionicons name={focused ? onglet.plein : onglet.contour} size={24} color={focused ? couleurs.bleuNuit : couleurs.encreSecondaire} />
+            ),
+          }}
+        />
+      ))}
     </Tabs>
   );
 }
