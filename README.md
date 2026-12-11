@@ -20,7 +20,7 @@ y compris sans réseau.
 ## État d'avancement
 
 - [x] Étape 1 - Analyse du besoin (ce dépôt)
-- [ ] Étape 2 - Maquette
+- [x] Étape 2 - Maquette
 - [ ] Étape 3 - Diagrammes UML
 - [ ] Étape 4 - Développement React Native
 
@@ -34,6 +34,14 @@ y compris sans réseau.
 | `docs/04-user-stories.md` | 21 user stories priorisées (MoSCoW) avec critères Given / When / Then |
 | `docs/05-regles-de-gestion.md` | Statuts, transitions et règles de gestion numérotées |
 | `docs/06-exigences-non-fonctionnelles.md` | Hors ligne, ergonomie, sécurité, RGPD, compatibilité |
+
+## Livrables de l'étape 2
+
+| Fichier | Contenu |
+|---|---|
+| `docs/07-maquette.md` | Présentation des 20 écrans de la maquette et lien vers le fichier Figma |
+| `docs/maquette/` | Les 20 écrans exportés en PNG (390 x 844, export 2x) |
+| `docs/design.md` | Direction visuelle, palette, typographie, composants |
 
 ## Décisions clés
 
@@ -93,7 +101,7 @@ npm --version
 
 ## Lancement
 
-Pour l'étape 1 (analyse), il n'y a rien à exécuter : les livrables sont des documents Markdown
+Pour les étapes 1 et 2 (analyse, maquette), il n'y a rien à exécuter : les livrables sont des documents Markdown
 à lire dans le dossier `docs/`.
 
 Les instructions de lancement de l'application (Expo, json-server) seront ajoutées à l'étape 4.
