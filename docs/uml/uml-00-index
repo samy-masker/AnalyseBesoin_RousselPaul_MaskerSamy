@@ -1,0 +1,12 @@
+# Diagrammes UML — Thermia Terrain
+
+| Fichier | Diagramme | Références |
+|---|---|---|
+| uml-01-cas-utilisation.md | Cas d'utilisation | Acteurs, include/extend |
+| uml-02-fiches-cas.md | Fiches UC13 + UC16 | Scénarios nominaux, alternatifs, exceptions |
+| uml-03-activite.md | Parcours d'une intervention | Branches Client absent + Hors ligne (RG11, RG22) |
+| uml-04-classes.md | Modèle métier | Multiplicités, RG03, RG17, RG18 |
+| uml-05-etats-transitions.md | Cycle de vie | Transitions autorisées RG06–RG21, RG32 |
+| uml-06-sequence.md | Clôture hors ligne → sync | RG23, RG24, RG31, ENF03 |
+
+Outils : Mermaid (rendu natif GitHub).
