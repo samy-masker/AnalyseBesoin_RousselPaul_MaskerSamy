@@ -3,6 +3,7 @@
 Maquette Figma de l'application Thermia Terrain : 20 écrans, format mobile 390 x 844.
 
 - Fichier Figma : [Thermia Terrain - Maquette](https://www.figma.com/design/01FghCN2HenhHMholWrm7w/Thermia-Terrain---Maquette-1-)
+- Prototype navigable (parcours principal, démarre sur la connexion) : [ouvrir le prototype](https://www.figma.com/proto/01FghCN2HenhHMholWrm7w/Thermia-Terrain---Maquette-1-?page-id=0%3A1&starting-point-node-id=29%3A487&scaling=min-zoom&content-scaling=fixed)
 - Direction visuelle, palette, composants : voir `design.md`
 
 ## Écrans
