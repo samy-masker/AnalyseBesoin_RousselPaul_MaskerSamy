@@ -20,7 +20,7 @@ y compris sans réseau.
 ## État d'avancement
 
 - [x] Étape 1 - Analyse du besoin (ce dépôt)
-- [x] Étape 2 - Maquette
+- [ ] Étape 2 - Maquette
 - [ ] Étape 3 - Diagrammes UML
 - [ ] Étape 4 - Développement React Native
 
@@ -42,6 +42,7 @@ y compris sans réseau.
 | `docs/07-maquette.md` | Présentation des 20 écrans de la maquette et lien vers le fichier Figma |
 | `docs/maquette/` | Les 20 écrans exportés en PNG (390 x 844, export 2x) |
 | `docs/design.md` | Direction visuelle, palette, typographie, composants |
+| Prototype Figma | [Parcours principal cliquable](https://www.figma.com/proto/01FghCN2HenhHMholWrm7w/Thermia-Terrain---Maquette-1-?page-id=0%3A1&starting-point-node-id=29%3A487&scaling=min-zoom&content-scaling=fixed) |
 
 ## Décisions clés
 
