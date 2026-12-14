@@ -1,0 +1,292 @@
+// ============================================================
+// ÉCRANS 04, 05 et 03 : FICHE D'UNE INTERVENTION
+// Une seule page qui s'adapte au statut de l'intervention :
+//   Planifiée -> bouton "Je pars" ; En route -> bouton "Je suis arrivé" ;
+//   Sur place / Chantier en cours -> le compte rendu (à venir, PR suivante).
+// Le nom du fichier "[id].tsx" (entre crochets) veut dire : l'adresse est /intervention/<un identifiant>.
+// ============================================================
+import { useEffect, useState } from 'react';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BadgeStatut, BoutonPrincipal, BoutonSecondaire, FriseStatut } from '../../components';
+import {
+  adresseComplete, DUREE_PAR_DEFAUT_MIN, debutDe, estChantier, finDe, formaterDuree, heureDe,
+} from '../../features/interventions/outils';
+import { getNomComplet } from '../../features/session/session';
+import { changerStatut, getClient, getIntervention } from '../../services/intervention';
+import { couleurs, espace, rayons, typo } from '../../theme';
+import { LABELS_SOUS_STATUT } from '../../types';
+import type { Client, Intervention, Statut } from '../../types';
+
+// Dans quelle étape de la frise (0 à 3) se trouve-t-on ?
+function etapeDe(statut: Statut): number {
+  switch (statut) {
+    case 'PLANIFIEE': return 0;
+    case 'EN_ROUTE': return 1;
+    case 'TERMINEE': return 3;
+    default: return 2; // Sur place, chantier en cours, client absent, interrompue
+  }
+}
+
+// "2026-12-14T08:30:00" -> "14/12"
+function jourDe(dateIso: string): string {
+  return dateIso.slice(8, 10) + '/' + dateIso.slice(5, 7);
+}
+
+// Une ligne "libellé gris + valeur en gras" des cartes d'informations.
+function LigneInfo({ libelle, valeur }: { libelle: string; valeur: string }) {
+  return (
+    <View style={styles.ligneInfo}>
+      <Text style={styles.infoLibelle}>{libelle}</Text>
+      <Text style={styles.infoValeur}>{valeur}</Text>
+    </View>
+  );
+}
+
+export default function Fiche() {
+  // useLocalSearchParams lit l'identifiant dans l'adresse : /intervention/i-004 -> id = "i-004"
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+
+  // La mémoire de l'écran (useState) : l'intervention, son client, et l'état de l'écran.
+  const [intervention, setIntervention] = useState<Intervention | null>(null);
+  const [client, setClient] = useState<Client | null>(null);
+  const [etat, setEtat] = useState<'chargement' | 'introuvable' | 'pret'>('chargement');
+  const [message, setMessage] = useState<string | null>(null); // message d'erreur affiché au-dessus du bouton
+  const [enCours, setEnCours] = useState(false);               // vrai pendant qu'une action est envoyée
+
+  // useEffect : s'exécute quand l'écran s'ouvre (et si "id" change). Ici : charger l'intervention.
+  useEffect(() => {
+    async function charger() {
+      try {
+        const trouvee = await getIntervention(id);
+        if (!trouvee) {
+          setEtat('introuvable');
+          return;
+        }
+        setIntervention(trouvee);
+        setClient(await getClient(trouvee.clientId));
+        setEtat('pret');
+      } catch {
+        setEtat('introuvable');
+      }
+    }
+    charger();
+  }, [id]);
+
+  // Change le statut en appelant le service de Paul, qui applique les règles de gestion.
+  async function changer(nouveau: Statut) {
+    if (!intervention) return;
+    setEnCours(true);
+    setMessage(null);
+    const resultat = await changerStatut(intervention.id, nouveau);
+    setEnCours(false);
+    if (resultat.ok) {
+      setIntervention(resultat.intervention); // l'écran se met à jour tout seul
+    } else {
+      setMessage(resultat.erreur); // message en français écrit par Paul, affiché tel quel
+    }
+  }
+
+  // Ouvre l'application Téléphone ("tel:") ou Plans (lien de recherche d'itinéraire).
+  function ouvrir(lien: string) {
+    Linking.openURL(lien).catch(() => setMessage("Impossible d'ouvrir l'application."));
+  }
+
+  // ---------- ÉCRANS D'ATTENTE ET D'ERREUR ----------
+  if (etat !== 'pret' || !intervention) {
+    return (
+      <View style={[styles.ecran, styles.centre, { paddingTop: insets.top }]}>
+        <Text style={styles.infoLibelle}>
+          {etat === 'chargement' ? 'Chargement...' : 'Intervention introuvable.'}
+        </Text>
+        <BoutonSecondaire texte="Retour" icone="chevron-back" onPress={() => router.back()} />
+      </View>
+    );
+  }
+
+  const adresse = adresseComplete(intervention.adresse);
+  const chantier = estChantier(intervention);
+  const statut = intervention.statut;
+
+  // Le gros bouton du bas : texte, icône et statut visé selon où on en est.
+  let actionPrincipale: { texte: string; icone: 'arrow-forward' | 'location-outline'; vers: Statut } | null = null;
+  if (statut === 'PLANIFIEE') actionPrincipale = { texte: 'Je pars', icone: 'arrow-forward', vers: 'EN_ROUTE' };
+  if (statut === 'EN_ROUTE') actionPrincipale = { texte: 'Je suis arrivé', icone: 'location-outline', vers: 'SUR_PLACE' };
+  const surPlace = statut === 'SUR_PLACE' || statut === 'CHANTIER_EN_COURS';
+
+  return (
+    <View style={styles.ecran}>
+      <ScrollView contentContainerStyle={styles.defilement}>
+        {/* ----- Bandeau bleu nuit : retour, motif, client, adresse, frise ----- */}
+        <View style={[styles.entete, { paddingTop: insets.top }]}>
+          <Pressable style={styles.retour} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Retour">
+            <Ionicons name="chevron-back" size={26} color={couleurs.surface} />
+            <Text style={styles.retourTexte}>Planning</Text>
+          </Pressable>
+          <Text style={styles.enteteMotif}>
+            {intervention.motif}{chantier ? '' : `, ${debutDe(intervention)} - ${finDe(intervention)}`}
+          </Text>
+          <Text style={styles.enteteClient}>{client?.nom ?? ''}</Text>
+          <Text style={styles.enteteAdresse}>{adresse}</Text>
+          <View style={styles.frise}>
+            <FriseStatut etape={etapeDe(statut)} />
+          </View>
+        </View>
+
+        {/* ----- Appeler / Itinéraire ----- */}
+        <View style={styles.actions}>
+          <View style={{ flex: 1 }}>
+            <BoutonSecondaire
+              texte="Appeler"
+              icone="call-outline"
+              desactive={!client}
+              onPress={() => client && ouvrir(`tel:${client.telephone}`)}
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <BoutonSecondaire
+              texte="Itinéraire"
+              icone="location-outline"
+              onPress={() => ouvrir(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(adresse)}`)}
+            />
+          </View>
+        </View>
+
+        {/* ----- Motif, équipement, consignes d'accès ----- */}
+        <View style={styles.carte}>
+          <Text style={styles.infoLibelle}>Motif</Text>
+          <Text style={styles.motif}>{intervention.motif}</Text>
+          {intervention.equipement && <Text style={styles.equipement}>{intervention.equipement}</Text>}
+          {intervention.consignesAcces && (
+            <Text style={styles.acces}>
+              <Text style={styles.accesMot}>Accès : </Text>{intervention.consignesAcces}
+            </Text>
+          )}
+        </View>
+
+        {/* ----- Informations, selon le statut ----- */}
+        {statut === 'PLANIFIEE' && (
+          <>
+            <Text style={styles.titreSection}>Informations</Text>
+            <View style={styles.panneau}>
+              {chantier && intervention.dateDebut && intervention.dateFin ? (
+                <LigneInfo libelle="Chantier" valeur={`Du ${jourDe(intervention.dateDebut)} au ${jourDe(intervention.dateFin)}`} />
+              ) : (
+                <LigneInfo libelle="Durée prévue" valeur={formaterDuree(DUREE_PAR_DEFAUT_MIN)} />
+              )}
+              <LigneInfo libelle="Technicien responsable" valeur={`${getNomComplet()} (vous)`} />
+            </View>
+          </>
+        )}
+
+        {statut === 'EN_ROUTE' && (
+          <>
+            <Text style={styles.titreSection}>Trajet</Text>
+            <View style={styles.panneau}>
+              <LigneInfo libelle="Parti à" valeur={intervention.heureDepart ? heureDe(intervention.heureDepart) : '-'} />
+              <LigneInfo libelle="Arrivée prévue" valeur={debutDe(intervention)} />
+            </View>
+          </>
+        )}
+
+        {surPlace && (
+          <>
+            <Text style={styles.titreSection}>Sur place</Text>
+            <View style={styles.panneau}>
+              <LigneInfo libelle="Arrivé à" valeur={intervention.heureArrivee ? heureDe(intervention.heureArrivee) : '-'} />
+              <LigneInfo
+                libelle="Compte rendu"
+                valeur={intervention.compteRendu ? `Enregistré à ${heureDe(intervention.compteRendu.dateModification)}` : 'Pas encore commencé'}
+              />
+            </View>
+          </>
+        )}
+
+        {/* Intervention terminée, client absent ou interrompue : lecture seule */}
+        {!actionPrincipale && !surPlace && (
+          <>
+            <Text style={styles.titreSection}>Résultat</Text>
+            <View style={styles.panneau}>
+              <View style={styles.ligneInfo}>
+                <BadgeStatut statut={statut} />
+              </View>
+              {intervention.motifAbsence && <LigneInfo libelle="Motif d'absence" valeur={intervention.motifAbsence} />}
+              {intervention.sousStatut && <LigneInfo libelle="Motif d'interruption" valeur={LABELS_SOUS_STATUT[intervention.sousStatut]} />}
+              {intervention.heureCloture && <LigneInfo libelle="Clôturée à" valeur={heureDe(intervention.heureCloture)} />}
+            </View>
+          </>
+        )}
+      </ScrollView>
+
+      {/* ----- Barre du bas : message d'erreur + bouton principal ----- */}
+      {(actionPrincipale || surPlace || message) && (
+        <View style={[styles.barreBas, { paddingBottom: insets.bottom + espace.l }]}>
+          {message && <Text style={styles.message}>{message}</Text>}
+          {actionPrincipale && (
+            <BoutonPrincipal
+              texte={actionPrincipale.texte}
+              icone={actionPrincipale.icone}
+              desactive={enCours}
+              onPress={() => changer(actionPrincipale.vers)}
+            />
+          )}
+          {/* À FAIRE (PR suivante) : le compte rendu, les pièces, les photos et la clôture */}
+          {surPlace && <BoutonPrincipal texte="Continuer : compte rendu" icone="document-text-outline" desactive onPress={() => {}} />}
+        </View>
+      )}
+    </View>
+  );
+}
+
+// STYLES (rappels : flexDirection 'row' = côte à côte, gap = espace entre éléments,
+// padding = marge intérieure, margin = marge extérieure, flex: 1 = prend la place restante)
+const styles = StyleSheet.create({
+  ecran: { flex: 1, backgroundColor: couleurs.fond },
+  centre: { alignItems: 'center', justifyContent: 'center', gap: espace.l },
+  defilement: { paddingBottom: espace.xxl },
+
+  // Bandeau bleu nuit
+  entete: { backgroundColor: couleurs.bleuNuit, paddingHorizontal: espace.l, paddingBottom: 56 },
+  retour: { flexDirection: 'row', alignItems: 'center', minHeight: 48, alignSelf: 'flex-start' },
+  retourTexte: { ...typo.titreBarre, color: couleurs.surface },
+  enteteMotif: { ...typo.corps, color: couleurs.texteSecondaireSurNuit, marginTop: espace.s },
+  enteteClient: { ...typo.nomClient, color: couleurs.surface },
+  enteteAdresse: { ...typo.corps, color: couleurs.surface },
+  frise: { marginTop: espace.l },
+
+  // Boutons Appeler / Itinéraire : la carte chevauche le bandeau (marge négative)
+  actions: {
+    flexDirection: 'row', gap: espace.m, marginTop: -36, marginHorizontal: espace.l, padding: espace.m,
+    backgroundColor: couleurs.surface, borderRadius: rayons.panneau,
+  },
+
+  // Carte du motif
+  carte: { margin: espace.l, padding: espace.l, gap: espace.xs, backgroundColor: couleurs.surface, borderRadius: rayons.panneau },
+  motif: { ...typo.titreSection, color: couleurs.encre },
+  equipement: { ...typo.corps, color: couleurs.encreSecondaire },
+  acces: { ...typo.corps, color: couleurs.encre, marginTop: espace.xs },
+  accesMot: { ...typo.corpsFort },
+
+  // Sections d'informations
+  titreSection: { ...typo.titreSection, color: couleurs.encre, marginHorizontal: espace.l, marginBottom: espace.s },
+  panneau: { marginHorizontal: espace.l, backgroundColor: couleurs.surface, borderRadius: rayons.panneau, overflow: 'hidden' },
+  ligneInfo: {
+    paddingHorizontal: espace.l, paddingVertical: espace.m,
+    borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: couleurs.separateur,
+  },
+  infoLibelle: { ...typo.corps, color: couleurs.encreSecondaire },
+  infoValeur: { ...typo.corpsFort, color: couleurs.encre, fontWeight: '700' },
+
+  // Barre du bas
+  barreBas: {
+    gap: espace.m, paddingHorizontal: espace.l, paddingTop: espace.m,
+    backgroundColor: couleurs.fond, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: couleurs.separateur,
+  },
+  message: {
+    ...typo.corps, color: couleurs.rouge, padding: espace.m, backgroundColor: '#F8E4E2', borderRadius: rayons.interne,
+  },
+});
