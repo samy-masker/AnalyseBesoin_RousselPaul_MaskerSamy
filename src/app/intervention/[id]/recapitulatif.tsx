@@ -11,7 +11,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import type { Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BoutonPrincipal } from '../../../components';
+import { BoutonPrincipal, BoutonSecondaire } from '../../../components';
 import { CHAMPS, estRempli, lireChamps } from '../../../features/interventions/compteRendu';
 import { PHOTOS_MIN } from '../../../features/interventions/outils';
 import { cloturer, getClient, getIntervention, getPieces } from '../../../services/intervention';
@@ -71,6 +71,12 @@ export default function Recapitulatif() {
   const photosManquantes = Math.max(0, PHOTOS_MIN - intervention.photos.length);
   const complet = champsManquants.length === 0 && photosManquantes === 0;
   const cloturable = intervention.statut === 'SUR_PLACE' || intervention.statut === 'CHANTIER_EN_COURS';
+
+  // SIGNATURE (facultative, règle RG18). L'image est un texte "base64" : on le transforme en adresse d'image.
+  const signature = intervention.signature;
+  const adresseSignature = signature
+    ? (signature.imageBase64.startsWith('data:') ? signature.imageBase64 : `data:image/png;base64,${signature.imageBase64}`)
+    : null;
 
   return (
     <View style={styles.ecran}>
@@ -160,6 +166,30 @@ export default function Recapitulatif() {
             ))}
           </View>
         </View>
+
+        {/* ----- Signature du client (facultative en première version) ----- */}
+        <View style={styles.titreAvecInfo}>
+          <Text style={styles.titreSection}>Signature du client</Text>
+          <Text style={styles.info}>facultative</Text>
+        </View>
+        <View style={styles.panneau}>
+          {signature && adresseSignature ? (
+            <View style={styles.ligne}>
+              <Image source={{ uri: adresseSignature }} style={styles.imageSignature} resizeMode="contain" />
+              <Text style={styles.info}>{signature.nomSignataire ? `Signé par ${signature.nomSignataire}` : 'Signé'}</Text>
+            </View>
+          ) : (
+            <Text style={styles.vide}>Pas de signature.</Text>
+          )}
+        </View>
+        {/* La signature exige un compte rendu rempli (RG18) : bouton grisé sinon */}
+        <BoutonSecondaire
+          texte={signature ? 'Refaire la signature' : 'Faire signer le client'}
+          icone="create-outline"
+          desactive={champsManquants.length > 0 || !cloturable}
+          onPress={() => router.push(`/intervention/${id}/signature` as Href)}
+        />
+        {champsManquants.length > 0 && <Text style={styles.info}>Remplissez d'abord le compte rendu pour faire signer le client.</Text>}
       </ScrollView>
 
       {/* ----- Barre du bas ----- */}
@@ -207,6 +237,7 @@ const styles = StyleSheet.create({
   nonRenseigne: { ...typo.corpsFort, color: statuts.CLIENT_ABSENT.couleur },
   vide: { ...typo.corps, color: couleurs.encreSecondaire, padding: espace.l },
   miniatures: { flexDirection: 'row', flexWrap: 'wrap', gap: espace.s, padding: espace.m },
+  imageSignature: { width: '100%', height: 100, backgroundColor: couleurs.surface },
   miniature: { width: 72, height: 72, borderRadius: rayons.interne, overflow: 'hidden', backgroundColor: couleurs.separateur },
   barreBas: {
     gap: espace.s, paddingHorizontal: espace.l, paddingTop: espace.m,
