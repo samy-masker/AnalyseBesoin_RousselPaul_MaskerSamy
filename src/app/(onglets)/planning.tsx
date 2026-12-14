@@ -26,7 +26,9 @@ const NOMS_JOURS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
 // Convertit "11:30" en nombre de minutes depuis minuit : 11 x 60 + 30 = 690.
 // Pratique pour calculer des positions et des durées.
 function enMinutes(heure: string): number {
-  const [h, m] = heure.split(':').map(Number); // "11:30" -> ["11","30"] -> [11, 30]
+  // "11:30" -> ["11","30"] -> [11, 30]
+  // "h = 0" : valeur par défaut si la case n'existe pas (exigé par la règle stricte du tsconfig)
+  const [h = 0, m = 0] = heure.split(':').map(Number);
   return h * 60 + m;
 }
 
