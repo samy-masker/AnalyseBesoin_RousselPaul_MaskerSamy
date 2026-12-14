@@ -110,7 +110,10 @@ export default function Accueil() {
   const enCours = interventions.filter((i) => STATUTS_EN_COURS.includes(i.statut)).length;
   const aVenir = interventions.filter((i) => i.statut === 'PLANIFIEE').length;
   // .find() renvoie le premier élément qui répond "oui" (ou undefined s'il n'y en a aucun)
-  const interventionActive = interventions.find((i) => STATUTS_EN_COURS.includes(i.statut));
+  // On préfère une intervention "En route" ou "Sur place" ; à défaut, un chantier en cours.
+  const interventionActive =
+    interventions.find((i) => i.statut === 'EN_ROUTE' || i.statut === 'SUR_PLACE') ??
+    interventions.find((i) => STATUTS_EN_COURS.includes(i.statut));
 
   // Fin prévue de la journée = la fin la plus tardive des interventions d'une journée.
   const fins = interventions.filter((i) => !estChantier(i)).map((i) => enMinutes(finDe(i)));
@@ -154,10 +157,17 @@ export default function Accueil() {
           <View style={styles.carte}>
             <View style={styles.carteHaut}>
               <Text style={styles.carteEtat}>
-                {/* statuts[...].libelle donne "Sur place" ; .toLowerCase() le met en minuscules */}
-                En cours, {statuts[interventionActive.statut].libelle.toLowerCase()} depuis {depuisDe(interventionActive)}
+                {/* statuts[...].libelle donne "Sur place" ; .toLowerCase() le met en minuscules.
+                    Pour un chantier, "En cours, chantier en cours" serait répétitif. */}
+                {interventionActive.statut === 'CHANTIER_EN_COURS'
+                  ? 'Chantier en cours'
+                  : `En cours, ${statuts[interventionActive.statut].libelle.toLowerCase()}`}{' '}
+                depuis {depuisDe(interventionActive)}
               </Text>
-              <Text style={styles.carteHeure}>{debutDe(interventionActive)}</Text>
+              {/* L'heure prévue n'a pas de sens pour un chantier commencé les jours d'avant : on la cache */}
+              {!estChantier(interventionActive) && (
+                <Text style={styles.carteHeure}>{debutDe(interventionActive)}</Text>
+              )}
             </View>
             <Text style={styles.carteClient}>{nomClient(interventionActive.clientId)}</Text>
             <Text style={styles.carteTitre}>{interventionActive.motif}</Text>
