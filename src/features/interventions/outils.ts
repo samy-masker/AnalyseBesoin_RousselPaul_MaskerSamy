@@ -46,3 +46,27 @@ export function formaterDuree(minutes: number): string {
 export function adresseComplete(a: Adresse): string {
   return `${a.rue}, ${a.codePostal} ${a.ville}`;
 }
+
+// "11:30" -> 690 (minutes depuis minuit). Pratique pour comparer ou placer des heures.
+export function enMinutes(heure: string): number {
+  const [h = 0, m = 0] = heure.split(':').map(Number);
+  return h * 60 + m;
+}
+
+// 690 -> "11:30" (l'inverse de enMinutes).
+export function enHeure(minutes: number): string {
+  const hh = Math.floor(minutes / 60) % 24;
+  const mm = minutes % 60;
+  return String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+}
+
+// Un chantier de plusieurs jours est repéré par ses dates de début ET de fin (règle RG13 de Paul).
+export function estChantier(i: Intervention): boolean {
+  return Boolean(i.dateDebut && i.dateFin);
+}
+
+// Heure du dernier changement d'état : le départ si "En route", sinon l'arrivée. "" si inconnue.
+export function depuisDe(i: Intervention): string {
+  const brut = i.statut === 'EN_ROUTE' ? i.heureDepart : i.heureArrivee;
+  return brut ? heureDe(brut) : '';
+}
