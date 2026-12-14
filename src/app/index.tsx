@@ -1,17 +1,9 @@
-import { Text, View, StyleSheet } from "react-native";
+// ============================================================
+// PAGE DE DÉPART (adresse "/") : l'appli démarre ici et envoie tout de suite
+// vers la connexion. Rien n'est affiché.
+// ============================================================
+import { Redirect } from 'expo-router';
 
 export default function Index() {
-  return (
-    <View style={styles.container}>
-      <Text>Edit src/app/index.tsx to edit this screen.</Text>
-    </View>
-  );
+  return <Redirect href="/connexion" />;
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-});

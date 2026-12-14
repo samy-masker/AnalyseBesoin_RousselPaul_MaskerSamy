@@ -1,0 +1,262 @@
+// ============================================================
+// ÉCRAN 02 : PLANNING (vues Jour et Liste)
+// Vue Jour : une grille d'heures avec les interventions placées à leur horaire.
+// Vue Liste : les mêmes interventions, en liste simple.
+// Choix du projet : pas de vue Semaine (voir README, "Écarts avec la conception").
+// Les données sont fausses pour l'instant (voir features/accueil/donneesTest.ts).
+// ============================================================
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BadgeStatut, EnteteAppli, LigneIntervention } from '../../components';
+import { INTERVENTIONS_TEST } from '../../features/accueil/donneesTest';
+import type { InterventionTest } from '../../features/accueil/donneesTest';
+import { couleurs, espace, rayons, statuts, typo } from '../../theme';
+
+// ---------- RÉGLAGES DE LA GRILLE ----------
+const HEURE_DEBUT = 8;        // la grille commence à 08:00
+const HEURE_FIN = 18;         // et finit à 18:00
+const HAUTEUR_HEURE = 78;     // 1 heure = 78 px de haut (donc 1 minute = 78 / 60 px)
+const DECALAGE_HAUT = 12;     // petit espace au-dessus de la 1re heure
+const LARGEUR_LIBELLES = 56;  // colonne des "08:00", "09:00"...
+
+// Les 7 jours de la semaine, dans l'ordre (lundi en premier).
+const NOMS_JOURS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+
+// Convertit "11:30" en nombre de minutes depuis minuit : 11 x 60 + 30 = 690.
+// Pratique pour calculer des positions et des durées.
+function enMinutes(heure: string): number {
+  // "11:30" -> ["11","30"] -> [11, 30]
+  // "h = 0" : valeur par défaut si la case n'existe pas (exigé par la règle stricte du tsconfig)
+  const [h = 0, m = 0] = heure.split(':').map(Number);
+  return h * 60 + m;
+}
+
+// Position verticale (en px) d'une heure dans la grille.
+function positionDe(minutes: number): number {
+  return DECALAGE_HAUT + ((minutes - HEURE_DEBUT * 60) / 60) * HAUTEUR_HEURE;
+}
+
+// ---------- SÉLECTEUR JOUR / LISTE ----------
+type Vue = 'jour' | 'liste'; // les deux valeurs possibles
+
+function SelecteurVue({ vue, onChange }: { vue: Vue; onChange: (v: Vue) => void }) {
+  // Une liste de boutons décrits par un objet : on évite de recopier deux fois le même code.
+  const choix: { cle: Vue; texte: string }[] = [
+    { cle: 'jour', texte: 'Jour' },
+    { cle: 'liste', texte: 'Liste' },
+  ];
+  return (
+    <View style={styles.selecteur}>
+      {choix.map((c) => (
+        <Pressable
+          key={c.cle}
+          style={[styles.choix, vue === c.cle && styles.choixActif]}
+          onPress={() => onChange(c.cle)}
+          accessibilityRole="button"
+          accessibilityState={{ selected: vue === c.cle }} // lu par les lecteurs d'écran
+        >
+          <Text style={[styles.choixTexte, vue === c.cle && styles.choixTexteActif]}>{c.texte}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+// ---------- UN CRÉNEAU DANS LA GRILLE ----------
+function Creneau({ intervention }: { intervention: InterventionTest }) {
+  const debut = enMinutes(intervention.heure);
+  const fin = enMinutes(intervention.fin);
+  const hauteur = ((fin - debut) / 60) * HAUTEUR_HEURE; // la durée donne la hauteur
+
+  // Statuts "actifs" : fond orange, donc texte blanc.
+  const actif = intervention.statut === 'EN_ROUTE' || intervention.statut === 'SUR_PLACE';
+  const couleurTexte = actif ? couleurs.surface : couleurs.encre;
+
+  return (
+    <View
+      style={[
+        styles.creneau,
+        { top: positionDe(debut), height: hauteur, backgroundColor: statuts[intervention.statut].fond },
+      ]}
+    >
+      <View style={styles.creneauHaut}>
+        <Text style={[styles.creneauHeure, { color: couleurTexte }]}>
+          {intervention.heure} - {intervention.fin}
+        </Text>
+        <BadgeStatut statut={intervention.statut} surFonce={actif} />
+      </View>
+      <Text style={[styles.creneauTitre, { color: couleurTexte }]} numberOfLines={1}>
+        {intervention.titre}
+      </Text>
+      {/* Le détail n'apparaît que si le créneau est assez haut (sinon il serait coupé) */}
+      {hauteur >= 80 && (
+        <Text style={[styles.creneauDetail, { color: actif ? couleurs.surface : couleurs.encreSecondaire }]} numberOfLines={1}>
+          {intervention.client}, {intervention.adresse}
+        </Text>
+      )}
+    </View>
+  );
+}
+
+export default function Planning() {
+  const insets = useSafeAreaInsets();
+  const [vue, setVue] = useState<Vue>('jour'); // vue affichée
+
+  // ---------- CALCUL DE LA SEMAINE EN COURS ----------
+  const aujourdhui = new Date();
+  // getDay() : dimanche = 0, lundi = 1... On le décale pour que lundi = 0.
+  const indexAujourdhui = (aujourdhui.getDay() + 6) % 7;
+  const [jourChoisi, setJourChoisi] = useState(indexAujourdhui); // 0 = lundi ... 6 = dimanche
+
+  // Date de chaque jour de la semaine : on part d'aujourd'hui et on ajoute/retire des jours.
+  const jours = NOMS_JOURS.map((nom, index) => {
+    const date = new Date(aujourdhui);
+    date.setDate(aujourdhui.getDate() + (index - indexAujourdhui));
+    return { nom, numero: date.getDate(), index };
+  });
+
+  // Nos fausses données ne contiennent que les interventions d'AUJOURD'HUI.
+  const interventions = jourChoisi === indexAujourdhui ? INTERVENTIONS_TEST : [];
+
+  // Ligne rouge de l'heure actuelle (seulement si on regarde aujourd'hui et si l'heure est dans la grille).
+  const minutesActuelles = aujourdhui.getHours() * 60 + aujourdhui.getMinutes();
+  const afficherHeureActuelle =
+    jourChoisi === indexAujourdhui && minutesActuelles >= HEURE_DEBUT * 60 && minutesActuelles <= HEURE_FIN * 60;
+
+  // Array.from({ length: 11 }, ...) fabrique la liste [8, 9, 10, ... 18].
+  const heures = Array.from({ length: HEURE_FIN - HEURE_DEBUT + 1 }, (_, i) => HEURE_DEBUT + i);
+
+  return (
+    <View style={styles.ecran}>
+      {/* ----- Bandeau bleu nuit : titre, sélecteur de vue, jours de la semaine ----- */}
+      <View style={[styles.entete, { paddingTop: insets.top }]}>
+        <EnteteAppli titre="Mon planning" />
+        <SelecteurVue vue={vue} onChange={setVue} />
+
+        <View style={styles.semaine}>
+          {jours.map((j) => {
+            const choisi = j.index === jourChoisi;
+            return (
+              <Pressable
+                key={j.nom}
+                style={styles.jour}
+                onPress={() => setJourChoisi(j.index)}
+                accessibilityRole="button"
+                accessibilityLabel={`${j.nom} ${j.numero}`}
+              >
+                <Text style={[styles.jourNom, choisi && styles.jourNomChoisi]}>{j.nom}</Text>
+                {/* Pastille orange derrière le jour choisi */}
+                <View style={[styles.jourCercle, choisi && styles.jourCercleChoisi]}>
+                  <Text style={styles.jourNumero}>{j.numero}</Text>
+                </View>
+                {/* Petit point sous les jours qui ont des interventions (provisoire : lundi à vendredi) */}
+                <View style={[styles.point, j.index < 5 ? styles.pointVisible : null]} />
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+
+      {/* ----- Contenu : grille (vue Jour) ou liste (vue Liste) ----- */}
+      {interventions.length === 0 ? (
+        <View style={styles.vide}>
+          <Text style={styles.videTexte}>Aucune intervention ce jour.</Text>
+        </View>
+      ) : vue === 'jour' ? (
+        <ScrollView>
+          <View style={{ height: DECALAGE_HAUT + (HEURE_FIN - HEURE_DEBUT) * HAUTEUR_HEURE + 40 }}>
+            {/* Une ligne et un libellé par heure */}
+            {heures.map((h) => (
+              <View key={h} style={[styles.ligneHeure, { top: positionDe(h * 60) }]}>
+                <Text style={styles.libelleHeure}>{String(h).padStart(2, '0')}:00</Text>
+                <View style={styles.traitHeure} />
+              </View>
+            ))}
+
+            {/* Les interventions, placées chacune à leur horaire */}
+            {interventions.map((i) => (
+              <Creneau key={i.id} intervention={i} />
+            ))}
+
+            {/* Ligne rouge : l'heure qu'il est maintenant */}
+            {afficherHeureActuelle && (
+              <View style={[styles.maintenant, { top: positionDe(minutesActuelles) }]}>
+                <View style={styles.maintenantPoint} />
+                <View style={styles.maintenantTrait} />
+              </View>
+            )}
+          </View>
+        </ScrollView>
+      ) : (
+        <ScrollView contentContainerStyle={styles.liste}>
+          {interventions.map((i) => (
+            <LigneIntervention
+              key={i.id}
+              heure={i.heure}
+              titre={i.titre}
+              client={i.client}
+              ville={i.ville}
+              statut={i.statut}
+              onPress={() => {}} // À FAIRE : ouvrir la fiche de l'intervention
+            />
+          ))}
+        </ScrollView>
+      )}
+    </View>
+  );
+}
+
+// STYLES (rappels : "position: 'absolute'" = placé avec top/left/right par rapport au parent,
+// sans tenir compte des autres éléments)
+const styles = StyleSheet.create({
+  ecran: { flex: 1, backgroundColor: couleurs.surface },
+  entete: { backgroundColor: couleurs.bleuNuit, paddingHorizontal: espace.l, paddingBottom: espace.m },
+
+  // Sélecteur Jour / Liste
+  selecteur: {
+    flexDirection: 'row', marginTop: espace.s, padding: 4,
+    backgroundColor: couleurs.bleuNuitClair, borderRadius: rayons.panneau,
+  },
+  choix: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: rayons.interne },
+  choixActif: { backgroundColor: couleurs.surface },
+  choixTexte: { ...typo.corpsFort, color: couleurs.texteSecondaireSurNuit },
+  choixTexteActif: { color: couleurs.bleuNuit },
+
+  // Jours de la semaine
+  semaine: { flexDirection: 'row', marginTop: espace.m },
+  jour: { flex: 1, alignItems: 'center', minHeight: 48 },
+  jourNom: { ...typo.legende, color: couleurs.texteSecondaireSurNuit },
+  jourNomChoisi: { color: couleurs.surface, fontWeight: '700' },
+  jourCercle: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
+  jourCercleChoisi: { backgroundColor: couleurs.flamme },
+  jourNumero: { ...typo.titreSection, color: couleurs.surface },
+  point: { width: 6, height: 6, borderRadius: 3, marginTop: 4 },
+  pointVisible: { backgroundColor: couleurs.flammeClair },
+
+  // Grille horaire
+  ligneHeure: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', alignItems: 'center' },
+  libelleHeure: { ...typo.legende, width: LARGEUR_LIBELLES, paddingLeft: espace.s, color: couleurs.encreSecondaire },
+  traitHeure: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: couleurs.separateur },
+
+  // Créneau d'intervention
+  creneau: {
+    position: 'absolute', left: LARGEUR_LIBELLES + espace.s, right: espace.s,
+    paddingHorizontal: espace.m, paddingVertical: espace.s,
+    borderRadius: rayons.interne, overflow: 'hidden',
+  },
+  creneauHaut: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  creneauHeure: { ...typo.corpsFort, fontVariant: ['tabular-nums'] },
+  creneauTitre: { ...typo.corpsFort, fontWeight: '700' },
+  creneauDetail: { ...typo.legende },
+
+  // Ligne rouge "maintenant"
+  maintenant: { position: 'absolute', left: LARGEUR_LIBELLES - 8, right: 0, flexDirection: 'row', alignItems: 'center' },
+  maintenantPoint: { width: 10, height: 10, borderRadius: 5, backgroundColor: couleurs.rouge },
+  maintenantTrait: { flex: 1, height: 2, backgroundColor: couleurs.rouge },
+
+  // Vue Liste et état vide
+  liste: { paddingTop: espace.s },
+  vide: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: couleurs.fond },
+  videTexte: { ...typo.corps, color: couleurs.encreSecondaire },
+});
