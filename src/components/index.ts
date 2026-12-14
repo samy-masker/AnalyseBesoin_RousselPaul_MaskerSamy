@@ -11,3 +11,4 @@ export { BadgeStatut } from './BadgeStatut';
 export { LigneIntervention } from './LigneIntervention';
 export { EnteteAppli } from './EnteteAppli';
 export { FriseStatut } from './FriseStatut';
+export { LigneChoix } from './LigneChoix';
