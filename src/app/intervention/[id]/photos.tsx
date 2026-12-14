@@ -9,6 +9,7 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, Vi
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker'; // bibliothèque Expo qui ouvre l'appareil photo
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import type { Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BoutonPrincipal } from '../../../components';
 import { heureDe, PHOTOS_MAX, PHOTOS_MIN } from '../../../features/interventions/outils';
@@ -161,8 +162,13 @@ export default function Photos() {
           })}
         </View>
         <BoutonPrincipal texte="Prendre une photo" icone="camera-outline" desactive={enCours || maximumAtteint} onPress={prendrePhoto} />
-        <Pressable style={styles.lien} onPress={() => router.back()} accessibilityRole="button">
-          <Text style={styles.lienTexte}>Terminé</Text>
+        {/* replace : le récapitulatif remplace cet écran, son retour mène donc à la fiche */}
+        <Pressable
+          style={styles.lien}
+          onPress={() => router.replace(`/intervention/${id}/recapitulatif` as Href)}
+          accessibilityRole="button"
+        >
+          <Text style={styles.lienTexte}>Continuer : récapitulatif</Text>
         </Pressable>
       </View>
     </View>

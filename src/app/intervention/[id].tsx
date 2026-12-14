@@ -115,6 +115,11 @@ export default function Fiche() {
     router.push(`/intervention/${id}/photos` as Href);
   }
 
+  // Ouvre le récapitulatif avant clôture : /intervention/<id>/recapitulatif
+  function ouvrirRecapitulatif() {
+    router.push(`/intervention/${id}/recapitulatif` as Href);
+  }
+
   // ---------- ÉCRANS D'ATTENTE ET D'ERREUR ----------
   if (etat !== 'pret' || !intervention) {
     return (
@@ -345,8 +350,7 @@ export default function Fiche() {
           ) : !photosOk ? (
             <BoutonPrincipal texte="Continuer : photos" icone="camera-outline" onPress={ouvrirPhotos} />
           ) : (
-            // À FAIRE (bloc 4) : récapitulatif et clôture
-            <BoutonPrincipal texte="Continuer : récapitulatif" icone="list-outline" desactive onPress={() => {}} />
+            <BoutonPrincipal texte="Continuer : récapitulatif" icone="list-outline" onPress={ouvrirRecapitulatif} />
           ))}
         </View>
       )}
