@@ -57,7 +57,8 @@ export default function Fiche() {
   // La mémoire de l'écran (useState) : l'intervention, son client, et l'état de l'écran.
   const [intervention, setIntervention] = useState<Intervention | null>(null);
   const [client, setClient] = useState<Client | null>(null);
-  const [etat, setEtat] = useState<'chargement' | 'introuvable' | 'pret'>('chargement');
+  const [etat, setEtat] = useState<'chargement' | 'introuvable' | 'erreur' | 'pret'>('chargement');
+  const [erreurChargement, setErreurChargement] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null); // message d'erreur affiché au-dessus du bouton
   const [enCours, setEnCours] = useState(false);               // vrai pendant qu'une action est envoyée
   const [modaleOuverte, setModaleOuverte] = useState(false);   // fenêtre "Pourquoi interrompre ?"
@@ -77,8 +78,13 @@ export default function Fiche() {
         setIntervention(trouvee);
         setClient(await getClient(trouvee.clientId));
         setEtat('pret');
-      } catch {
-        setEtat('introuvable');
+      } catch (erreur) {
+        setErreurChargement(
+          erreur instanceof Error
+            ? erreur.message
+            : "Impossible de charger l'intervention."
+        );
+        setEtat('erreur');
       }
     }
     charger();
@@ -149,7 +155,11 @@ export default function Fiche() {
     return (
       <View style={[styles.ecran, styles.centre, { paddingTop: insets.top }]}>
         <Text style={styles.infoLibelle}>
-          {etat === 'chargement' ? 'Chargement...' : 'Intervention introuvable.'}
+          {etat === 'chargement'
+            ? 'Chargement...'
+            : etat === 'erreur'
+              ? erreurChargement
+              : 'Intervention introuvable.'}
         </Text>
         <BoutonSecondaire texte="Retour" icone="chevron-back" onPress={() => router.back()} />
       </View>

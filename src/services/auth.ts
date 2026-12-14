@@ -1,39 +1,69 @@
-// src/services/auth.ts
-// Authentification du technicien. J1 : fausse (donnée en dur).
-// J2 (tâche 4) : GET /techniciens + comparaison côté client + stockage du token.
+import * as SecureStore from 'expo-secure-store';
+import type { Technicien } from '../types';
+import { apiAuth } from './api-auth';
+import { messageErreur } from './helperReseau';
 
-import { Technicien } from '../types';
-import { DEMO_TECHNICIEN } from './_doneesdemo';
+const CLE_TOKEN = 'thermia-token';
 
 export type ResultatConnexion =
   | { ok: true; technicien: Technicien }
   | { ok: false; erreur: string };
 
-const attendre = (ms: number) =>
-  new Promise<void>((r) => setTimeout(r, ms));
-
-/**
- * Connexion du technicien. J1 : n'importe quel identifiant non vide
- * connecte Alain (pour que Samy code l'écran). J2 : vraie vérification.
- */
 export async function seConnecter(
   identifiant: string,
   motDePasse: string
 ): Promise<ResultatConnexion> {
-  await attendre(300);
   if (!identifiant.trim() || !motDePasse.trim()) {
     return { ok: false, erreur: 'Identifiant et mot de passe obligatoires.' };
   }
-  // J1 : identifiants factices acceptés pour ne pas bloquer Samy.
-  return { ok: true, technicien: { ...DEMO_TECHNICIEN } };
+
+  let utilisateur;
+  try {
+    utilisateur = await apiAuth.parIdentifiant(identifiant.trim());
+  } catch (erreur) {
+    return {
+      ok: false,
+      erreur: messageErreur(erreur, 'Impossible de joindre le serveur.'),
+    };
+  }
+
+  if (!utilisateur) {
+    return { ok: false, erreur: 'Identifiant inconnu.' };
+  }
+  if (utilisateur.motDePasse !== motDePasse) {
+    return { ok: false, erreur: 'Mot de passe incorrect.' };
+  }
+
+  const { motDePasse: _motDePasse, ...technicien } = utilisateur;
+  try {
+    await SecureStore.setItemAsync(CLE_TOKEN, technicien.token);
+  } catch (erreur) {
+    return {
+      ok: false,
+      erreur: `Connexion validée, mais impossible d'enregistrer la session : ${messageErreur(
+        erreur,
+        'erreur de stockage.'
+      )}`,
+    };
+  }
+
+  return { ok: true, technicien };
 }
 
 export async function seDeconnecter(): Promise<void> {
-  await attendre(50);
-  // J2 : vider le token stocké.
+  await SecureStore.deleteItemAsync(CLE_TOKEN);
 }
 
 export async function getTechnicienCourant(): Promise<Technicien | null> {
-  // J1 : renvoie toujours Alain. J2 : lit le token, fetch /techniciens/:id.
-  return { ...DEMO_TECHNICIEN };
+  const token = await SecureStore.getItemAsync(CLE_TOKEN);
+  if (!token) return null;
+
+  const utilisateur = await apiAuth.parToken(token);
+  if (!utilisateur) {
+    await SecureStore.deleteItemAsync(CLE_TOKEN);
+    return null;
+  }
+
+  const { motDePasse: _motDePasse, ...technicien } = utilisateur;
+  return technicien;
 }
