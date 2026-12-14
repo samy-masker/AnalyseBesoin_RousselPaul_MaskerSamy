@@ -7,7 +7,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 // Valeurs provisoires, remplacées plus tard par les vraies données de Paul.
-import { ACTIONS_EN_ATTENTE_TEST, INITIALES_TEST } from '../features/accueil/donneesTest';
+import { ACTIONS_EN_ATTENTE_TEST } from '../features/accueil/donneesTest';
+import { getInitiales } from '../features/session/session';
 import { couleurs, typo } from '../theme';
 
 type Props = {
@@ -25,7 +26,7 @@ export function EnteteAppli({ titre }: Props) {
         accessibilityRole="button"
         accessibilityLabel="Ouvrir mon profil"
       >
-        <Text style={styles.initiales}>{INITIALES_TEST}</Text>
+        <Text style={styles.initiales}>{getInitiales()}</Text>
       </Pressable>
 
       <Text style={styles.titre}>{titre}</Text>

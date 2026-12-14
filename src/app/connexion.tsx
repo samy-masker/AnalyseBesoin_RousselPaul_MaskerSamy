@@ -1,14 +1,15 @@
 // ============================================================
 // ÉCRAN 16 : CONNEXION
 // Le technicien saisit son identifiant et son mot de passe.
-// Pour l'instant la vérification est un simple contrôle "champs remplis" ;
-// elle sera branchée sur la fonction de connexion de Paul (src/services/auth.ts).
+// La vérification est faite par le service de Paul (src/services/auth.ts).
 // ============================================================
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BoutonPrincipal } from '../components';
+import { definirTechnicien } from '../features/session/session';
+import { seConnecter } from '../services/auth';
 import { couleurs, espace, rayons, tailles, typo } from '../theme';
 
 export default function Connexion() {
@@ -25,16 +26,24 @@ export default function Connexion() {
   // "string | null" : soit un texte (message d'erreur), soit rien (null = pas d'erreur).
   const [erreur, setErreur] = useState<string | null>(null);
 
+  // Vrai pendant que la connexion est en cours (le bouton est alors grisé : pas de double appui).
+  const [enCours, setEnCours] = useState(false);
+
   // Cette fonction est appelée quand on appuie sur "Se connecter".
-  function seConnecter() {
-    // .trim() enlève les espaces au début et à la fin. "||" se lit "ou".
-    if (identifiant.trim() === '' || motDePasse === '') {
-      // message explicite sous les champs (design.md 8.12)
-      setErreur('Saisissez votre identifiant et votre mot de passe.');
+  // "async" : elle peut ATTENDRE une réponse (ici, celle du service de Paul) avec "await".
+  async function validerConnexion() {
+    setEnCours(true);
+    setErreur(null);
+    // On appelle le service de Paul (src/services/auth.ts). Il vérifie les champs
+    // et renvoie soit { ok: true, technicien }, soit { ok: false, erreur }.
+    const resultat = await seConnecter(identifiant, motDePasse);
+    setEnCours(false);
+
+    if (!resultat.ok) {
+      setErreur(resultat.erreur); // message en français écrit par Paul, affiché tel quel
       return; // on s'arrête là, on ne change pas d'écran
     }
-    setErreur(null);
-    // À FAIRE : appeler la connexion de Paul. En attendant, on entre directement.
+    definirTechnicien(resultat.technicien); // on retient qui est connecté
     router.replace('/accueil'); // "replace" : pas de retour possible vers la connexion
   }
 
@@ -74,7 +83,7 @@ export default function Connexion() {
           {/* "erreur && ..." : le texte n'est affiché que si erreur contient un message */}
           {erreur && <Text style={styles.erreur}>{erreur}</Text>}
 
-          <BoutonPrincipal texte="Se connecter" icone="arrow-forward" onPress={seConnecter} />
+          <BoutonPrincipal texte="Se connecter" icone="arrow-forward" onPress={validerConnexion} desactive={enCours} />
         </View>
 
         <Text style={styles.note}>Vous restez connecté toute la journée, même sans réseau.</Text>

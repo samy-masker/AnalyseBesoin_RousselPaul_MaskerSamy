@@ -1,19 +1,18 @@
 // ============================================================
-// ÉCRAN 01 : ACCUEIL
+// ÉCRAN 01 : ACCUEIL (+ états 18 "aucune intervention", 19 "chargement", 20 "erreur")
 // Montre l'avancement de la journée, l'intervention en cours et la liste du jour.
-// Si le technicien n'a aucune intervention : écran 18 (état vide).
-// Les données sont fausses pour l'instant (voir features/accueil/donneesTest.ts).
+// Les interventions viennent du service de Paul, via le hook useInterventionsDuJour.
 // ============================================================
+import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BoutonPrincipal, BoutonSecondaire, EnteteAppli, LigneIntervention } from '../../components';
 import { AnneauProgression } from '../../features/accueil/AnneauProgression';
-import {
-  FIN_PREVUE_TEST,
-  HORS_LIGNE_TEST,
-  INTERVENTIONS_TEST,
-} from '../../features/accueil/donneesTest';
+import { HORS_LIGNE_TEST } from '../../features/accueil/donneesTest';
+import { debutDe, depuisDe, enHeure, enMinutes, estChantier, finDe } from '../../features/interventions/outils';
+import { useInterventionsDuJour } from '../../features/interventions/useInterventionsDuJour';
+import { useOuvrirFiche } from '../../features/interventions/navigation';
 import { couleurs, espace, rayons, statuts, typo } from '../../theme';
 import type { StatutCle } from '../../theme';
 
@@ -22,23 +21,85 @@ const STATUTS_EN_COURS: StatutCle[] = ['EN_ROUTE', 'SUR_PLACE', 'CHANTIER_EN_COU
 // Les statuts qui veulent dire "c'est fini" (compté dans "traitées").
 const STATUTS_TRAITES: StatutCle[] = ['TERMINEE', 'CLIENT_ABSENT'];
 
-export default function Accueil() {
+// ---------- BANDEAU BLEU NUIT DU HAUT ----------
+// "children" = tout ce qu'on écrit ENTRE les balises <BandeauHaut> ... </BandeauHaut>.
+function BandeauHaut({ children, grand = false }: { children?: ReactNode; grand?: boolean }) {
   const insets = useSafeAreaInsets(); // marge pour l'encoche du téléphone
-  const interventions = INTERVENTIONS_TEST;
+  return (
+    <View style={[styles.entete, { paddingTop: insets.top }, grand && styles.enteteGrand]}>
+      <EnteteAppli titre="Thermia Terrain" />
+      {children}
+    </View>
+  );
+}
 
-  // ---------- ÉTAT VIDE (écran 18) ----------
+// ---------- ÉTAT 19 : CHARGEMENT ----------
+// Des "squelettes" gris : des formes qui annoncent la liste en attendant les vraies données.
+function Chargement() {
+  return (
+    <View style={styles.ecran}>
+      <BandeauHaut />
+      <View style={styles.squelettes}>
+        <View style={styles.squeletteTitre} />
+        <View style={styles.liste}>
+          {/* [1, 2, 3, 4, 5].map(...) : on répète 5 fois la même ligne grise */}
+          {[1, 2, 3, 4, 5].map((n) => (
+            <View key={n} style={styles.squeletteLigne}>
+              <View style={[styles.bloc, { width: 50 }]} />
+              <View style={{ flex: 1, gap: espace.xs }}>
+                <View style={[styles.bloc, { width: '70%' }]} />
+                <View style={[styles.bloc, { width: '45%', height: 10 }]} />
+              </View>
+              <View style={[styles.bloc, { width: 80 }]} />
+            </View>
+          ))}
+        </View>
+        <Text style={styles.chargementTexte}>Chargement de votre journée...</Text>
+      </View>
+    </View>
+  );
+}
+
+// ---------- ÉTAT 20 : ERREUR ----------
+function Erreur({ onReessayer }: { onReessayer: () => void }) {
+  return (
+    <View style={styles.ecran}>
+      <BandeauHaut>
+        <Text style={styles.horsLigne}>
+          <Text style={styles.horsLigneMot}>Hors ligne</Text>  aucune donnée sur le téléphone
+        </Text>
+      </BandeauHaut>
+      <View style={styles.contenuErreur}>
+        <View style={styles.carteErreur}>
+          <Text style={styles.erreurTitre}>Impossible de charger votre journée</Text>
+          <Text style={styles.erreurTexte}>Le téléphone n'a pas de réseau et votre journée n'a pas encore été chargée.</Text>
+          <Text style={styles.erreurTexte}>Rapprochez-vous d'une zone couverte ou connectez-vous au Wi-Fi.</Text>
+        </View>
+        <BoutonSecondaire texte="Réessayer" icone="sync" onPress={onReessayer} />
+      </View>
+    </View>
+  );
+}
+
+export default function Accueil() {
+  // Le hook renvoie 4 choses ; on les récupère d'un coup entre accolades.
+  const { interventions, clients, etat, recharger } = useInterventionsDuJour();
+  const ouvrirFiche = useOuvrirFiche(); // appelée avant les "return" : un hook ne se place jamais après
+
+  // Selon l'état du chargement, on affiche un écran différent.
+  if (etat === 'chargement') return <Chargement />;
+  if (etat === 'erreur') return <Erreur onReessayer={recharger} />;
+
+  // ---------- ÉTAT 18 : AUCUNE INTERVENTION ----------
   if (interventions.length === 0) {
     return (
       <View style={styles.ecran}>
-        <View style={[styles.entete, { paddingTop: insets.top }]}>
-          <EnteteAppli titre="Thermia Terrain" />
-        </View>
+        <BandeauHaut />
         <View style={styles.vide}>
           <Ionicons name="calendar-outline" size={64} color={couleurs.encreSecondaire} />
           <Text style={styles.videTitre}>Aucune intervention aujourd'hui</Text>
           <Text style={styles.videTexte}>Votre planificateur ne vous a rien attribué pour le moment.</Text>
-          {/* À FAIRE : relancer le chargement des interventions (contrat de Paul) */}
-          <BoutonSecondaire texte="Actualiser" icone="sync" onPress={() => {}} />
+          <BoutonSecondaire texte="Actualiser" icone="sync" onPress={recharger} />
         </View>
       </View>
     );
@@ -51,19 +112,27 @@ export default function Accueil() {
   const enCours = interventions.filter((i) => STATUTS_EN_COURS.includes(i.statut)).length;
   const aVenir = interventions.filter((i) => i.statut === 'PLANIFIEE').length;
   // .find() renvoie le premier élément qui répond "oui" (ou undefined s'il n'y en a aucun)
-  const interventionActive = interventions.find((i) => STATUTS_EN_COURS.includes(i.statut));
+  // On préfère une intervention "En route" ou "Sur place" ; à défaut, un chantier en cours.
+  const interventionActive =
+    interventions.find((i) => i.statut === 'EN_ROUTE' || i.statut === 'SUR_PLACE') ??
+    interventions.find((i) => STATUTS_EN_COURS.includes(i.statut));
 
-  // Date du jour en français, ex. "vendredi 11 décembre", avec une majuscule au début.
+  // Fin prévue de la journée = la fin la plus tardive des interventions d'une journée.
+  const fins = interventions.filter((i) => !estChantier(i)).map((i) => enMinutes(finDe(i)));
+  const finPrevue = fins.length > 0 ? enHeure(Math.max(...fins)) : null; // "..." étale la liste en arguments
+
+  // Date du jour en français, ex. "lundi 14 décembre", avec une majuscule au début.
   const dateBrute = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   const date = dateBrute.charAt(0).toUpperCase() + dateBrute.slice(1);
+
+  // Nom du client d'une intervention ("?." et "??" : s'il est introuvable, on affiche un texte vide).
+  const nomClient = (clientId: string) => clients[clientId]?.nom ?? '';
 
   return (
     <View style={styles.ecran}>
       <ScrollView contentContainerStyle={styles.defilement}>
         {/* ----- Bandeau bleu nuit : barre, mode hors ligne, avancement ----- */}
-        <View style={[styles.entete, { paddingTop: insets.top, paddingBottom: 64 }]}>
-          <EnteteAppli titre="Thermia Terrain" />
-
+        <BandeauHaut grand>
           {HORS_LIGNE_TEST && (
             <Text style={styles.horsLigne}>
               <Text style={styles.horsLigneMot}>Hors ligne</Text>  vos données sont enregistrées
@@ -75,30 +144,40 @@ export default function Accueil() {
             <View style={styles.resume}>
               <Text style={styles.date}>{date}</Text>
               <Text style={styles.resumeLigne}>
-                <Text style={styles.resumeChiffre}>{enCours}</Text> intervention en cours
+                <Text style={styles.resumeChiffre}>{enCours}</Text> intervention{enCours > 1 ? 's' : ''} en cours
               </Text>
               <Text style={styles.resumeLigne}>
                 <Text style={styles.resumeChiffre}>{aVenir}</Text> à venir
               </Text>
-              <Text style={styles.resumeLigne}>Fin prévue vers {FIN_PREVUE_TEST}</Text>
+              {finPrevue && <Text style={styles.resumeLigne}>Fin prévue vers {finPrevue}</Text>}
             </View>
           </View>
-        </View>
+        </BandeauHaut>
 
         {/* ----- Carte de l'intervention en cours (seulement s'il y en a une) ----- */}
         {interventionActive && (
           <View style={styles.carte}>
             <View style={styles.carteHaut}>
               <Text style={styles.carteEtat}>
-                {/* statuts[...].libelle donne "Sur place" ; .toLowerCase() le met en minuscules */}
-                En cours, {statuts[interventionActive.statut].libelle.toLowerCase()} depuis {interventionActive.depuisHeure}
+                {/* statuts[...].libelle donne "Sur place" ; .toLowerCase() le met en minuscules.
+                    Pour un chantier, "En cours, chantier en cours" serait répétitif. */}
+                {interventionActive.statut === 'CHANTIER_EN_COURS'
+                  ? 'Chantier en cours'
+                  : `En cours, ${statuts[interventionActive.statut].libelle.toLowerCase()}`}{' '}
+                depuis {depuisDe(interventionActive)}
               </Text>
-              <Text style={styles.carteHeure}>{interventionActive.heure}</Text>
+              {/* L'heure prévue n'a pas de sens pour un chantier commencé les jours d'avant : on la cache */}
+              {!estChantier(interventionActive) && (
+                <Text style={styles.carteHeure}>{debutDe(interventionActive)}</Text>
+              )}
             </View>
-            <Text style={styles.carteClient}>{interventionActive.client}</Text>
-            <Text style={styles.carteTitre}>{interventionActive.titre}</Text>
-            {/* À FAIRE : ouvrir la fiche de l'intervention (écrans 03 à 05) */}
-            <BoutonPrincipal texte="Reprendre l'intervention" icone="play-outline" onPress={() => {}} />
+            <Text style={styles.carteClient}>{nomClient(interventionActive.clientId)}</Text>
+            <Text style={styles.carteTitre}>{interventionActive.motif}</Text>
+            <BoutonPrincipal
+              texte="Reprendre l'intervention"
+              icone="play-outline"
+              onPress={() => ouvrirFiche(interventionActive.id)}
+            />
           </View>
         )}
 
@@ -112,12 +191,12 @@ export default function Accueil() {
           {interventions.map((i) => (
             <LigneIntervention
               key={i.id}
-              heure={i.heure}
-              titre={i.titre}
-              client={i.client}
-              ville={i.ville}
+              heure={debutDe(i)}
+              titre={i.motif}
+              client={nomClient(i.clientId)}
+              ville={i.adresse.ville}
               statut={i.statut}
-              onPress={() => {}} // À FAIRE : ouvrir la fiche de cette intervention
+              onPress={() => ouvrirFiche(i.id)}
             />
           ))}
         </View>
@@ -134,8 +213,9 @@ const styles = StyleSheet.create({
 
   // Bandeau bleu nuit
   entete: { backgroundColor: couleurs.bleuNuit, paddingHorizontal: espace.l },
+  enteteGrand: { paddingBottom: 64 },
 
-  horsLigne: { ...typo.corps, color: couleurs.texteSecondaireSurNuit, marginTop: espace.s },
+  horsLigne: { ...typo.corps, color: couleurs.texteSecondaireSurNuit, marginTop: espace.s, marginBottom: espace.s },
   horsLigneMot: { ...typo.corpsFort, color: couleurs.ambreClair },
 
   avancement: { flexDirection: 'row', alignItems: 'center', gap: espace.xl, marginTop: espace.xl },
@@ -165,8 +245,24 @@ const styles = StyleSheet.create({
   // overflow 'hidden' : les coins arrondis du panneau coupent les lignes à l'intérieur
   liste: { marginHorizontal: espace.l, borderRadius: rayons.panneau, overflow: 'hidden' },
 
-  // État vide (écran 18)
+  // État 18 : aucune intervention
   vide: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: espace.m, paddingHorizontal: espace.xxl },
   videTitre: { ...typo.titreSection, color: couleurs.encre, textAlign: 'center' },
   videTexte: { ...typo.corps, color: couleurs.encreSecondaire, textAlign: 'center', marginBottom: espace.s },
+
+  // État 19 : chargement (squelettes gris)
+  squelettes: { padding: espace.l, gap: espace.l },
+  squeletteTitre: { width: 180, height: 24, borderRadius: rayons.interne, backgroundColor: couleurs.separateur },
+  squeletteLigne: {
+    flexDirection: 'row', alignItems: 'center', gap: espace.m,
+    minHeight: 72, paddingHorizontal: espace.l, backgroundColor: couleurs.surface,
+  },
+  bloc: { height: 16, borderRadius: 8, backgroundColor: couleurs.separateur },
+  chargementTexte: { ...typo.corps, color: couleurs.encreSecondaire, textAlign: 'center' },
+
+  // État 20 : erreur
+  contenuErreur: { padding: espace.l, gap: espace.l },
+  carteErreur: { padding: espace.l, gap: espace.s, backgroundColor: '#F8E4E2', borderRadius: rayons.panneau },
+  erreurTitre: { ...typo.titreSection, color: couleurs.rouge },
+  erreurTexte: { ...typo.corps, color: couleurs.encre },
 });

@@ -14,6 +14,8 @@
 // - "as const" dit à TypeScript que ces valeurs sont figées (il retient le texte exact,
 //   par exemple '700', et pas "n'importe quel texte"). Nécessaire pour fontWeight.
 
+import type { Statut } from '../types'; // le type des statuts est défini par Paul (src/types)
+
 // ---------- COULEURS ----------
 // Format #RRGGBB : rouge, vert, bleu en hexadécimal (comme dans Figma).
 export const couleurs = {
@@ -69,15 +71,8 @@ export const tailles = {
 //
 // "type" crée un type : la liste des valeurs autorisées. "|" se lit "ou".
 // Si on écrit un statut qui n'existe pas, TypeScript affiche une erreur avant même de lancer l'appli.
-// (Ce type sera remplacé par celui du fichier de types de Paul quand il sera mergé.)
-export type StatutCle =
-  | 'PLANIFIEE'
-  | 'EN_ROUTE'
-  | 'SUR_PLACE'
-  | 'CHANTIER_EN_COURS'
-  | 'TERMINEE'
-  | 'CLIENT_ABSENT'
-  | 'INTERROMPUE';
+// On réutilise le type de Paul : une seule définition des statuts dans tout le projet.
+export type StatutCle = Statut;
 
 // Pour chaque statut : libelle = texte affiché, couleur = texte et symbole,
 // fond = fond du créneau dans le planning, symbole = nom de l'icône (famille Ionicons).
