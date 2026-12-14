@@ -107,6 +107,7 @@ export interface Intervention {
   equipement?: string;
   consignesAcces?: string;
   dateHeurePrevue: string;
+  dureePrevue: number; // Durée prévue en minutes
   dateDebut?: string | null;
   dateFin?: string | null;
   statut: Statut;
