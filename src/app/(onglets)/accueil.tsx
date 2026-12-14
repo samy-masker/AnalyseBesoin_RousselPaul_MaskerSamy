@@ -4,17 +4,14 @@
 // Si le technicien n'a aucune intervention : écran 18 (état vide).
 // Les données sont fausses pour l'instant (voir features/accueil/donneesTest.ts).
 // ============================================================
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BoutonPrincipal, BoutonSecondaire, LigneIntervention } from '../../components';
+import { BoutonPrincipal, BoutonSecondaire, EnteteAppli, LigneIntervention } from '../../components';
 import { AnneauProgression } from '../../features/accueil/AnneauProgression';
 import {
-  ACTIONS_EN_ATTENTE_TEST,
   FIN_PREVUE_TEST,
   HORS_LIGNE_TEST,
-  INITIALES_TEST,
   INTERVENTIONS_TEST,
 } from '../../features/accueil/donneesTest';
 import { couleurs, espace, rayons, statuts, typo } from '../../theme';
@@ -25,43 +22,6 @@ const STATUTS_EN_COURS: StatutCle[] = ['EN_ROUTE', 'SUR_PLACE', 'CHANTIER_EN_COU
 // Les statuts qui veulent dire "c'est fini" (compté dans "traitées").
 const STATUTS_TRAITES: StatutCle[] = ['TERMINEE', 'CLIENT_ABSENT'];
 
-// ---------- BANDEAU DU HAUT (commun aux deux états de l'écran) ----------
-// C'est un petit composant défini dans le même fichier, car il ne sert qu'ici.
-function Entete() {
-  const router = useRouter();
-  return (
-    <View style={styles.barre}>
-      {/* Pastille avec les initiales : ouvre le profil */}
-      <Pressable
-        style={styles.avatar}
-        onPress={() => router.push('/profil')}
-        accessibilityRole="button"
-        accessibilityLabel="Ouvrir mon profil"
-      >
-        <Text style={styles.initiales}>{INITIALES_TEST}</Text>
-      </Pressable>
-
-      <Text style={styles.titreAppli}>Thermia Terrain</Text>
-
-      {/* Icône de synchro avec le nombre d'actions en attente : ouvre l'écran Synchro */}
-      <Pressable
-        style={styles.boutonSynchro}
-        onPress={() => router.push('/synchro')}
-        accessibilityRole="button"
-        accessibilityLabel={`Synchronisation, ${ACTIONS_EN_ATTENTE_TEST} actions en attente`}
-      >
-        <Ionicons name="sync" size={28} color={couleurs.surface} />
-        {/* "cond && <Element />" : l'élément n'apparaît que si la condition est vraie */}
-        {ACTIONS_EN_ATTENTE_TEST > 0 && (
-          <View style={styles.pastille}>
-            <Text style={styles.pastilleTexte}>{ACTIONS_EN_ATTENTE_TEST}</Text>
-          </View>
-        )}
-      </Pressable>
-    </View>
-  );
-}
-
 export default function Accueil() {
   const insets = useSafeAreaInsets(); // marge pour l'encoche du téléphone
   const interventions = INTERVENTIONS_TEST;
@@ -71,7 +31,7 @@ export default function Accueil() {
     return (
       <View style={styles.ecran}>
         <View style={[styles.entete, { paddingTop: insets.top }]}>
-          <Entete />
+          <EnteteAppli titre="Thermia Terrain" />
         </View>
         <View style={styles.vide}>
           <Ionicons name="calendar-outline" size={64} color={couleurs.encreSecondaire} />
@@ -102,7 +62,7 @@ export default function Accueil() {
       <ScrollView contentContainerStyle={styles.defilement}>
         {/* ----- Bandeau bleu nuit : barre, mode hors ligne, avancement ----- */}
         <View style={[styles.entete, { paddingTop: insets.top, paddingBottom: 64 }]}>
-          <Entete />
+          <EnteteAppli titre="Thermia Terrain" />
 
           {HORS_LIGNE_TEST && (
             <Text style={styles.horsLigne}>
@@ -174,27 +134,6 @@ const styles = StyleSheet.create({
 
   // Bandeau bleu nuit
   entete: { backgroundColor: couleurs.bleuNuit, paddingHorizontal: espace.l },
-  barre: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between', // un élément à gauche, un au centre, un à droite
-    minHeight: 56,
-  },
-  avatar: {
-    width: 48, height: 48, borderRadius: 24, // rayon = moitié de la taille : cercle parfait
-    borderWidth: 2, borderColor: couleurs.contourSurNuit,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  initiales: { ...typo.corpsFort, color: couleurs.surface },
-  titreAppli: { ...typo.titreBarre, color: couleurs.surface },
-  boutonSynchro: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
-  // Pastille rouge-orange avec le nombre, posée en haut à droite de l'icône
-  pastille: {
-    position: 'absolute', top: 2, right: 0,
-    minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5,
-    backgroundColor: couleurs.flamme, alignItems: 'center', justifyContent: 'center',
-  },
-  pastilleTexte: { ...typo.petiteLegende, color: couleurs.surface },
 
   horsLigne: { ...typo.corps, color: couleurs.texteSecondaireSurNuit, marginTop: espace.s },
   horsLigneMot: { ...typo.corpsFort, color: couleurs.ambreClair },
