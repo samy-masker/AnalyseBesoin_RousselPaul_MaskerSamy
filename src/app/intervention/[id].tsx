@@ -105,6 +105,11 @@ export default function Fiche() {
     router.push(`/intervention/${id}/compte-rendu` as Href);
   }
 
+  // Ouvre l'écran des pièces utilisées : /intervention/<id>/pieces
+  function ouvrirPieces() {
+    router.push(`/intervention/${id}/pieces` as Href);
+  }
+
   // ---------- ÉCRANS D'ATTENTE ET D'ERREUR ----------
   if (etat !== 'pret' || !intervention) {
     return (
@@ -128,6 +133,11 @@ export default function Fiche() {
   const surPlace = statut === 'SUR_PLACE' || statut === 'CHANTIER_EN_COURS';
   // Les champs du compte rendu, lus depuis le texte enregistré (voir features/interventions/compteRendu.ts)
   const champsCR = lireChamps(intervention.compteRendu?.contenu);
+  const nbPieces = intervention.piecesUtilisees.length;
+  const crComplet = nbRemplis(champsCR) === CHAMPS.length;
+  // Éléments de la liste : les 3 champs du compte rendu + les pièces (faite dès qu'il y en a une)
+  const nbFaits = nbRemplis(champsCR) + (nbPieces > 0 ? 1 : 0);
+  const nbTotal = CHAMPS.length + 1;
 
   return (
     <View style={styles.ecran}>
@@ -215,7 +225,7 @@ export default function Fiche() {
             <View style={styles.titreAvecInfo}>
               <Text style={styles.titreSectionSansMarge}>Compte rendu</Text>
               <Text style={styles.infoLibelle}>
-                {nbRemplis(champsCR)} sur {CHAMPS.length}
+                {nbFaits} sur {nbTotal}
                 {intervention.compteRendu ? `, enregistré à ${heureDe(intervention.compteRendu.dateModification)}` : ''}
               </Text>
             </View>
@@ -247,6 +257,27 @@ export default function Fiche() {
                   </Pressable>
                 );
               })}
+
+              {/* Ligne "Pièces utilisées" : cochée dès qu'il y a au moins une pièce */}
+              <Pressable
+                style={styles.ligneChecklist}
+                onPress={ouvrirPieces}
+                accessibilityRole="button"
+                accessibilityLabel={`Pièces utilisées, ${nbPieces} pièce${nbPieces > 1 ? 's' : ''}`}
+              >
+                <Ionicons
+                  name={nbPieces > 0 ? 'checkmark-circle' : 'radio-button-off'}
+                  size={28}
+                  color={nbPieces > 0 ? couleurs.vert : couleurs.flamme}
+                />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.checklistTitre}>Pièces utilisées</Text>
+                  <Text style={nbPieces > 0 ? styles.checklistValeur : styles.checklistAFaire}>
+                    {nbPieces > 0 ? `${nbPieces} pièce${nbPieces > 1 ? 's' : ''}` : 'Aucune pour le moment'}
+                  </Text>
+                </View>
+                <Ionicons name="chevron-forward" size={22} color={couleurs.encreSecondaire} />
+              </Pressable>
             </View>
           </>
         )}
@@ -279,8 +310,10 @@ export default function Fiche() {
               onPress={() => changer(actionPrincipale.vers)}
             />
           )}
-          {/* À FAIRE (blocs suivants) : le bouton enchaînera aussi pièces, photos et clôture */}
-          {surPlace && <BoutonPrincipal texte="Continuer : compte rendu" icone="document-text-outline" onPress={ouvrirCompteRendu} />}
+          {/* Le bouton propose la prochaine étape. À FAIRE (blocs suivants) : photos puis clôture */}
+          {surPlace && (crComplet
+            ? <BoutonPrincipal texte="Continuer : pièces" icone="construct-outline" onPress={ouvrirPieces} />
+            : <BoutonPrincipal texte="Continuer : compte rendu" icone="document-text-outline" onPress={ouvrirCompteRendu} />)}
         </View>
       )}
     </View>
