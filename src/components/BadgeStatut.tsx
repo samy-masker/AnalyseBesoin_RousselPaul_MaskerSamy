@@ -5,17 +5,19 @@
 // ============================================================
 import { StyleSheet, Text, View } from 'react-native'; // View = boîte (comme une <div> en HTML)
 import { Ionicons } from '@expo/vector-icons';
-import { espace, statuts, typo } from '../theme';
+import { couleurs, espace, statuts, typo } from '../theme';
 import type { StatutCle } from '../theme'; // "import type" : on importe seulement un type
 
 type Props = {
-  statut: StatutCle; // ex. 'SUR_PLACE'
+  statut: StatutCle;  // ex. 'SUR_PLACE'
+  surFonce?: boolean; // true = le badge est posé sur un fond orange : texte et symbole en blanc
 };
 
-export function BadgeStatut({ statut }: Props) {
+export function BadgeStatut({ statut, surFonce = false }: Props) {
   // statuts[statut] : on cherche dans la liste du thème l'entrée qui correspond au statut.
-  // Exemple : statuts['SUR_PLACE'] donne { libelle: 'Sur place', couleur: ..., symbole: ... }
   const config = statuts[statut];
+  // Orange sur orange serait illisible : sur fond foncé on passe en blanc.
+  const couleur = surFonce ? couleurs.surface : config.couleur;
   return (
     // accessibilityLabel avec `...${...}...` : les accents graves permettent d'insérer une valeur dans un texte
     <View style={styles.conteneur} accessible accessibilityLabel={`Statut : ${config.libelle}`}>
@@ -24,10 +26,10 @@ export function BadgeStatut({ statut }: Props) {
         // que ce texte est bien un nom d'icône valide.
         name={config.symbole as keyof typeof Ionicons.glyphMap}
         size={18}
-        color={config.couleur}
+        color={couleur}
       />
-      {/* style={[a, b]} : on combine un style fixe (a) et la couleur propre à ce statut (b) */}
-      <Text style={[styles.texte, { color: config.couleur }]}>{config.libelle}</Text>
+      {/* style={[a, b]} : on combine un style fixe (a) et la couleur (b) */}
+      <Text style={[styles.texte, { color: couleur }]}>{config.libelle}</Text>
     </View>
   );
 }
