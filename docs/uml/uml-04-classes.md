@@ -14,6 +14,7 @@ classDiagram
         +statut: Statut
         +sousStatut: SousStatut
         +dateHeurePrevue: Date
+        +dureePrevue: number
         +heureDepart: Date
         +heureArrivee: Date
         +heureCloture: Date
