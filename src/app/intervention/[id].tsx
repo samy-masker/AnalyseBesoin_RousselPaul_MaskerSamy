@@ -2,21 +2,23 @@
 // ÉCRANS 04, 05 et 03 : FICHE D'UNE INTERVENTION
 // Une seule page qui s'adapte au statut de l'intervention :
 //   Planifiée -> bouton "Je pars" ; En route -> bouton "Je suis arrivé" ;
-//   Sur place / Chantier en cours -> le compte rendu (à venir, PR suivante).
+//   Sur place / Chantier en cours -> la liste du compte rendu et le bouton pour le remplir.
 // Le nom du fichier "[id].tsx" (entre crochets) veut dire : l'adresse est /intervention/<un identifiant>.
 // ============================================================
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import type { Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BadgeStatut, BoutonPrincipal, BoutonSecondaire, FriseStatut } from '../../components';
+import { CHAMPS, estRempli, lireChamps, nbRemplis } from '../../features/interventions/compteRendu';
 import {
   adresseComplete, DUREE_PAR_DEFAUT_MIN, debutDe, estChantier, finDe, formaterDuree, heureDe,
 } from '../../features/interventions/outils';
 import { getNomComplet } from '../../features/session/session';
 import { changerStatut, getClient, getIntervention } from '../../services/intervention';
-import { couleurs, espace, rayons, typo } from '../../theme';
+import { couleurs, espace, rayons, statuts, tailles, typo } from '../../theme';
 import { LABELS_SOUS_STATUT } from '../../types';
 import type { Client, Intervention, Statut } from '../../types';
 
@@ -58,8 +60,10 @@ export default function Fiche() {
   const [message, setMessage] = useState<string | null>(null); // message d'erreur affiché au-dessus du bouton
   const [enCours, setEnCours] = useState(false);               // vrai pendant qu'une action est envoyée
 
-  // useEffect : s'exécute quand l'écran s'ouvre (et si "id" change). Ici : charger l'intervention.
-  useEffect(() => {
+  // useFocusEffect : comme useEffect, mais il se relance AUSSI à chaque fois qu'on revient sur cet écran
+  // (par exemple depuis le compte rendu), pour afficher les données à jour.
+  // useCallback : mémorise la fonction pour que React ne la recrée pas à chaque affichage.
+  useFocusEffect(useCallback(() => {
     async function charger() {
       try {
         const trouvee = await getIntervention(id);
@@ -75,7 +79,7 @@ export default function Fiche() {
       }
     }
     charger();
-  }, [id]);
+  }, [id]));
 
   // Change le statut en appelant le service de Paul, qui applique les règles de gestion.
   async function changer(nouveau: Statut) {
@@ -94,6 +98,11 @@ export default function Fiche() {
   // Ouvre l'application Téléphone ("tel:") ou Plans (lien de recherche d'itinéraire).
   function ouvrir(lien: string) {
     Linking.openURL(lien).catch(() => setMessage("Impossible d'ouvrir l'application."));
+  }
+
+  // Ouvre l'écran de saisie du compte rendu : /intervention/<id>/compte-rendu
+  function ouvrirCompteRendu() {
+    router.push(`/intervention/${id}/compte-rendu` as Href);
   }
 
   // ---------- ÉCRANS D'ATTENTE ET D'ERREUR ----------
@@ -117,6 +126,8 @@ export default function Fiche() {
   if (statut === 'PLANIFIEE') actionPrincipale = { texte: 'Je pars', icone: 'arrow-forward', vers: 'EN_ROUTE' };
   if (statut === 'EN_ROUTE') actionPrincipale = { texte: 'Je suis arrivé', icone: 'location-outline', vers: 'SUR_PLACE' };
   const surPlace = statut === 'SUR_PLACE' || statut === 'CHANTIER_EN_COURS';
+  // Les champs du compte rendu, lus depuis le texte enregistré (voir features/interventions/compteRendu.ts)
+  const champsCR = lireChamps(intervention.compteRendu?.contenu);
 
   return (
     <View style={styles.ecran}>
@@ -198,10 +209,44 @@ export default function Fiche() {
             <Text style={styles.titreSection}>Sur place</Text>
             <View style={styles.panneau}>
               <LigneInfo libelle="Arrivé à" valeur={intervention.heureArrivee ? heureDe(intervention.heureArrivee) : '-'} />
-              <LigneInfo
-                libelle="Compte rendu"
-                valeur={intervention.compteRendu ? `Enregistré à ${heureDe(intervention.compteRendu.dateModification)}` : 'Pas encore commencé'}
-              />
+            </View>
+
+            {/* ----- Compte rendu : une ligne par champ, coché quand il est rempli ----- */}
+            <View style={styles.titreAvecInfo}>
+              <Text style={styles.titreSectionSansMarge}>Compte rendu</Text>
+              <Text style={styles.infoLibelle}>
+                {nbRemplis(champsCR)} sur {CHAMPS.length}
+                {intervention.compteRendu ? `, enregistré à ${heureDe(intervention.compteRendu.dateModification)}` : ''}
+              </Text>
+            </View>
+            <View style={styles.panneau}>
+              {/* .map : pour chaque champ de la liste, on dessine une ligne appuyable */}
+              {CHAMPS.map((champ) => {
+                const rempli = estRempli(champsCR, champ.cle);
+                return (
+                  <Pressable
+                    key={champ.cle}
+                    style={styles.ligneChecklist}
+                    onPress={ouvrirCompteRendu}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${champ.libelle}, ${rempli ? 'rempli' : 'à remplir'}`}
+                  >
+                    {/* Coche verte si rempli, rond orange sinon (symbole + couleur, jamais la couleur seule) */}
+                    <Ionicons
+                      name={rempli ? 'checkmark-circle' : 'radio-button-off'}
+                      size={28}
+                      color={rempli ? couleurs.vert : couleurs.flamme}
+                    />
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.checklistTitre}>{champ.libelle}</Text>
+                      <Text style={rempli ? styles.checklistValeur : styles.checklistAFaire} numberOfLines={1}>
+                        {rempli ? champsCR[champ.cle] : 'À remplir'}
+                      </Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={22} color={couleurs.encreSecondaire} />
+                  </Pressable>
+                );
+              })}
             </View>
           </>
         )}
@@ -234,8 +279,8 @@ export default function Fiche() {
               onPress={() => changer(actionPrincipale.vers)}
             />
           )}
-          {/* À FAIRE (PR suivante) : le compte rendu, les pièces, les photos et la clôture */}
-          {surPlace && <BoutonPrincipal texte="Continuer : compte rendu" icone="document-text-outline" desactive onPress={() => {}} />}
+          {/* À FAIRE (blocs suivants) : le bouton enchaînera aussi pièces, photos et clôture */}
+          {surPlace && <BoutonPrincipal texte="Continuer : compte rendu" icone="document-text-outline" onPress={ouvrirCompteRendu} />}
         </View>
       )}
     </View>
@@ -270,6 +315,23 @@ const styles = StyleSheet.create({
   equipement: { ...typo.corps, color: couleurs.encreSecondaire },
   acces: { ...typo.corps, color: couleurs.encre, marginTop: espace.xs },
   accesMot: { ...typo.corpsFort },
+
+  // Titre "Compte rendu" avec "2 sur 3" à droite
+  titreAvecInfo: {
+    flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: espace.s,
+    marginHorizontal: espace.l, marginTop: espace.l, marginBottom: espace.s,
+  },
+  titreSectionSansMarge: { ...typo.titreSection, color: couleurs.encre },
+
+  // Lignes de la liste du compte rendu
+  ligneChecklist: {
+    flexDirection: 'row', alignItems: 'center', gap: espace.m, minHeight: tailles.ligneMin,
+    paddingHorizontal: espace.l, paddingVertical: espace.m,
+    borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: couleurs.separateur,
+  },
+  checklistTitre: { ...typo.titreSection, color: couleurs.encre },
+  checklistValeur: { ...typo.corps, color: couleurs.encreSecondaire },
+  checklistAFaire: { ...typo.corpsFort, color: statuts.CLIENT_ABSENT.couleur },
 
   // Sections d'informations
   titreSection: { ...typo.titreSection, color: couleurs.encre, marginHorizontal: espace.l, marginBottom: espace.s },

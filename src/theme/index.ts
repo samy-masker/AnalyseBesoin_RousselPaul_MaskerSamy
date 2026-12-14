@@ -34,6 +34,7 @@ export const couleurs = {
   separateur: '#E3E6EA',             // traits fins entre deux lignes
   information: '#1F4E8C',            // liens
   rouge: '#A3261D',                  // erreurs
+  vert: '#1F6B45',                   // éléments validés (coche du compte rendu)
 } as const;
 
 // ---------- TEXTES ----------
