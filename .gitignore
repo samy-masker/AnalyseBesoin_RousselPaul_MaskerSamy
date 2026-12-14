@@ -42,3 +42,6 @@ example
 /ios
 /android
 .env
+
+# API factice : régénérée par npm run api:seed (le seed.js est versionné, pas la base)
+api/db.json

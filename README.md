@@ -20,8 +20,8 @@ y compris sans réseau.
 ## État d'avancement
 
 - [x] Étape 1 - Analyse du besoin (ce dépôt)
-- [ ] Étape 2 - Maquette
-- [ ] Étape 3 - Diagrammes UML
+- [x] Étape 2 - Maquette
+- [x] Étape 3 - Diagrammes UML
 - [ ] Étape 4 - Développement React Native
 
 ## Livrables de l'étape 1
