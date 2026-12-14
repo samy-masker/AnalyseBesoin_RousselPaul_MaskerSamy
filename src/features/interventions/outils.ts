@@ -70,3 +70,7 @@ export function depuisDe(i: Intervention): string {
   const brut = i.statut === 'EN_ROUTE' ? i.heureDepart : i.heureArrivee;
   return brut ? heureDe(brut) : '';
 }
+
+// Règle RG17 : au moins 2 photos (avant et après), au plus 50 par intervention.
+export const PHOTOS_MIN = 2;
+export const PHOTOS_MAX = 50;

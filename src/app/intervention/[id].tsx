@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BadgeStatut, BoutonPrincipal, BoutonSecondaire, FriseStatut } from '../../components';
 import { CHAMPS, estRempli, lireChamps, nbRemplis } from '../../features/interventions/compteRendu';
 import {
-  adresseComplete, DUREE_PAR_DEFAUT_MIN, debutDe, estChantier, finDe, formaterDuree, heureDe,
+  adresseComplete, DUREE_PAR_DEFAUT_MIN, debutDe, estChantier, finDe, formaterDuree, heureDe, PHOTOS_MIN,
 } from '../../features/interventions/outils';
 import { getNomComplet } from '../../features/session/session';
 import { changerStatut, getClient, getIntervention } from '../../services/intervention';
@@ -110,6 +110,11 @@ export default function Fiche() {
     router.push(`/intervention/${id}/pieces` as Href);
   }
 
+  // Ouvre l'écran des photos : /intervention/<id>/photos
+  function ouvrirPhotos() {
+    router.push(`/intervention/${id}/photos` as Href);
+  }
+
   // ---------- ÉCRANS D'ATTENTE ET D'ERREUR ----------
   if (etat !== 'pret' || !intervention) {
     return (
@@ -135,9 +140,11 @@ export default function Fiche() {
   const champsCR = lireChamps(intervention.compteRendu?.contenu);
   const nbPieces = intervention.piecesUtilisees.length;
   const crComplet = nbRemplis(champsCR) === CHAMPS.length;
-  // Éléments de la liste : les 3 champs du compte rendu + les pièces (faite dès qu'il y en a une)
-  const nbFaits = nbRemplis(champsCR) + (nbPieces > 0 ? 1 : 0);
-  const nbTotal = CHAMPS.length + 1;
+  const nbPhotos = intervention.photos.length;
+  const photosOk = nbPhotos >= PHOTOS_MIN;
+  // Éléments de la liste : 3 champs + pièces (faite dès qu'il y en a une) + photos (faite à partir de 2)
+  const nbFaits = nbRemplis(champsCR) + (nbPieces > 0 ? 1 : 0) + (photosOk ? 1 : 0);
+  const nbTotal = CHAMPS.length + 2;
 
   return (
     <View style={styles.ecran}>
@@ -278,6 +285,27 @@ export default function Fiche() {
                 </View>
                 <Ionicons name="chevron-forward" size={22} color={couleurs.encreSecondaire} />
               </Pressable>
+
+              {/* Ligne "Photos" : cochée à partir de 2 photos (règle RG17) */}
+              <Pressable
+                style={styles.ligneChecklist}
+                onPress={ouvrirPhotos}
+                accessibilityRole="button"
+                accessibilityLabel={`Photos, ${nbPhotos} sur ${PHOTOS_MIN} minimum`}
+              >
+                <Ionicons
+                  name={photosOk ? 'checkmark-circle' : 'radio-button-off'}
+                  size={28}
+                  color={photosOk ? couleurs.vert : couleurs.flamme}
+                />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.checklistTitre}>Photos</Text>
+                  <Text style={photosOk ? styles.checklistValeur : styles.checklistAFaire}>
+                    {photosOk ? `${nbPhotos} photos` : `${nbPhotos} sur ${PHOTOS_MIN} minimum`}
+                  </Text>
+                </View>
+                <Ionicons name="chevron-forward" size={22} color={couleurs.encreSecondaire} />
+              </Pressable>
             </View>
           </>
         )}
@@ -310,10 +338,16 @@ export default function Fiche() {
               onPress={() => changer(actionPrincipale.vers)}
             />
           )}
-          {/* Le bouton propose la prochaine étape. À FAIRE (blocs suivants) : photos puis clôture */}
-          {surPlace && (crComplet
-            ? <BoutonPrincipal texte="Continuer : pièces" icone="construct-outline" onPress={ouvrirPieces} />
-            : <BoutonPrincipal texte="Continuer : compte rendu" icone="document-text-outline" onPress={ouvrirCompteRendu} />)}
+          {/* Le bouton propose la prochaine étape : compte rendu, puis photos, puis récapitulatif.
+              (Les pièces sont facultatives : on y accède par leur ligne.) */}
+          {surPlace && (!crComplet ? (
+            <BoutonPrincipal texte="Continuer : compte rendu" icone="document-text-outline" onPress={ouvrirCompteRendu} />
+          ) : !photosOk ? (
+            <BoutonPrincipal texte="Continuer : photos" icone="camera-outline" onPress={ouvrirPhotos} />
+          ) : (
+            // À FAIRE (bloc 4) : récapitulatif et clôture
+            <BoutonPrincipal texte="Continuer : récapitulatif" icone="list-outline" desactive onPress={() => {}} />
+          ))}
         </View>
       )}
     </View>
