@@ -74,3 +74,11 @@ export function depuisDe(i: Intervention): string {
 // Règle RG17 : au moins 2 photos (avant et après), au plus 50 par intervention.
 export const PHOTOS_MIN = 2;
 export const PHOTOS_MAX = 50;
+
+// Motifs proposés quand le client est absent (maquette 06). Le service de Paul reçoit le texte choisi.
+export const MOTIFS_ABSENCE = [
+  'Personne ne répond',
+  'Accès impossible',
+  'Client injoignable au téléphone',
+  'Autre motif',
+];

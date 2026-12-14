@@ -7,11 +7,11 @@
 import { useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import * as ImagePicker from 'expo-image-picker'; // bibliothèque Expo qui ouvre l'appareil photo
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BoutonPrincipal } from '../../../components';
+import { prendreUnePhoto } from '../../../features/interventions/camera';
 import { heureDe, PHOTOS_MAX, PHOTOS_MIN } from '../../../features/interventions/outils';
 import { ajouterPhoto, getClient, getIntervention } from '../../../services/intervention';
 import { couleurs, espace, rayons, tailles, typo } from '../../../theme';
@@ -51,24 +51,17 @@ export default function Photos() {
   async function prendrePhoto() {
     setMessage(null);
 
-    // 1. Le téléphone demande l'autorisation d'utiliser l'appareil photo (une seule fois).
-    const permission = await ImagePicker.requestCameraPermissionsAsync();
-    if (!permission.granted) {
-      setMessage("L'accès à l'appareil photo est refusé. Autorisez-le dans les réglages du téléphone.");
+    // 1. On ouvre l'appareil photo (voir features/interventions/camera.ts)
+    const photo = await prendreUnePhoto();
+    if (photo.erreur) {
+      setMessage(photo.erreur); // autorisation refusée
       return;
     }
+    if (!photo.uri) return; // le technicien a fermé l'appareil photo sans photographier
 
-    // 2. On ouvre l'appareil photo. quality = 0.6 : photo un peu compressée (moins lourde à synchroniser).
-    const resultat = await ImagePicker.launchCameraAsync({ quality: 0.6 });
-    if (resultat.canceled) return; // le technicien a fermé l'appareil photo sans photographier
-
-    // 3. L'adresse du fichier photo est dans resultat.assets[0].uri
-    const fichier = resultat.assets[0];
-    if (!fichier) return;
-
-    // 4. On envoie la photo avec le type choisi par le technicien (Avant ou Après).
+    // 2. On envoie la photo avec le type choisi par le technicien (Avant ou Après).
     setEnCours(true);
-    const reponse = await ajouterPhoto(id, fichier.uri, typeChoisi);
+    const reponse = await ajouterPhoto(id, photo.uri, typeChoisi);
     setEnCours(false);
     if (reponse.ok) {
       setPhotos([...reponse.intervention.photos]); // copie : l'écran se redessine

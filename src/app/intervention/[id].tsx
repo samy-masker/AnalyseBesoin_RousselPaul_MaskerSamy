@@ -12,6 +12,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import type { Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BadgeStatut, BoutonPrincipal, BoutonSecondaire, FriseStatut } from '../../components';
+import { ModaleInterruption } from '../../features/interventions/ModaleInterruption';
 import { CHAMPS, estRempli, lireChamps, nbRemplis } from '../../features/interventions/compteRendu';
 import {
   adresseComplete, DUREE_PAR_DEFAUT_MIN, debutDe, estChantier, finDe, formaterDuree, heureDe, PHOTOS_MIN,
@@ -20,7 +21,7 @@ import { getNomComplet } from '../../features/session/session';
 import { changerStatut, getClient, getIntervention } from '../../services/intervention';
 import { couleurs, espace, rayons, statuts, tailles, typo } from '../../theme';
 import { LABELS_SOUS_STATUT } from '../../types';
-import type { Client, Intervention, Statut } from '../../types';
+import type { Client, Intervention, SousStatut, Statut } from '../../types';
 
 // Dans quelle étape de la frise (0 à 3) se trouve-t-on ?
 function etapeDe(statut: Statut): number {
@@ -59,6 +60,8 @@ export default function Fiche() {
   const [etat, setEtat] = useState<'chargement' | 'introuvable' | 'pret'>('chargement');
   const [message, setMessage] = useState<string | null>(null); // message d'erreur affiché au-dessus du bouton
   const [enCours, setEnCours] = useState(false);               // vrai pendant qu'une action est envoyée
+  const [modaleOuverte, setModaleOuverte] = useState(false);   // fenêtre "Pourquoi interrompre ?"
+  const [messageModale, setMessageModale] = useState<string | null>(null); // erreur affichée dans cette fenêtre
 
   // useFocusEffect : comme useEffect, mais il se relance AUSSI à chaque fois qu'on revient sur cet écran
   // (par exemple depuis le compte rendu), pour afficher les données à jour.
@@ -95,6 +98,22 @@ export default function Fiche() {
     }
   }
 
+  // Interrompt l'intervention avec le motif choisi dans la fenêtre (règle RG32).
+  // Le service de Paul vérifie la règle ; s'il refuse, son message s'affiche dans la fenêtre.
+  async function interrompre(sousStatut: SousStatut) {
+    if (!intervention) return;
+    setEnCours(true);
+    setMessageModale(null);
+    const resultat = await changerStatut(intervention.id, 'INTERROMPUE', { sousStatut });
+    setEnCours(false);
+    if (resultat.ok) {
+      setModaleOuverte(false);
+      setIntervention(resultat.intervention); // la fiche passe en lecture seule "Interrompue"
+    } else {
+      setMessageModale(resultat.erreur);
+    }
+  }
+
   // Ouvre l'application Téléphone ("tel:") ou Plans (lien de recherche d'itinéraire).
   function ouvrir(lien: string) {
     Linking.openURL(lien).catch(() => setMessage("Impossible d'ouvrir l'application."));
@@ -118,6 +137,11 @@ export default function Fiche() {
   // Ouvre le récapitulatif avant clôture : /intervention/<id>/recapitulatif
   function ouvrirRecapitulatif() {
     router.push(`/intervention/${id}/recapitulatif` as Href);
+  }
+
+  // Ouvre l'écran "Client absent" : /intervention/<id>/client-absent
+  function ouvrirClientAbsent() {
+    router.push(`/intervention/${id}/client-absent` as Href);
   }
 
   // ---------- ÉCRANS D'ATTENTE ET D'ERREUR ----------
@@ -156,10 +180,23 @@ export default function Fiche() {
       <ScrollView contentContainerStyle={styles.defilement}>
         {/* ----- Bandeau bleu nuit : retour, motif, client, adresse, frise ----- */}
         <View style={[styles.entete, { paddingTop: insets.top }]}>
-          <Pressable style={styles.retour} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Retour">
-            <Ionicons name="chevron-back" size={26} color={couleurs.surface} />
-            <Text style={styles.retourTexte}>Planning</Text>
-          </Pressable>
+          <View style={styles.enteteHaut}>
+            <Pressable style={styles.retour} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Retour">
+              <Ionicons name="chevron-back" size={26} color={couleurs.surface} />
+              <Text style={styles.retourTexte}>Planning</Text>
+            </Pressable>
+            {/* Le lien "Interrompre" n'existe que quand on est sur place ou sur un chantier en cours */}
+            {surPlace && (
+              <Pressable
+                style={styles.retour}
+                onPress={() => { setMessageModale(null); setModaleOuverte(true); }}
+                accessibilityRole="button"
+                accessibilityLabel="Interrompre l'intervention"
+              >
+                <Text style={styles.lienEntete}>Interrompre</Text>
+              </Pressable>
+            )}
+          </View>
           <Text style={styles.enteteMotif}>
             {intervention.motif}{chantier ? '' : `, ${debutDe(intervention)} - ${finDe(intervention)}`}
           </Text>
@@ -352,8 +389,22 @@ export default function Fiche() {
           ) : (
             <BoutonPrincipal texte="Continuer : récapitulatif" icone="list-outline" onPress={ouvrirRecapitulatif} />
           ))}
+          {/* "Client absent" n'est possible que depuis "Sur place" (règle RG11), pas sur un chantier */}
+          {statut === 'SUR_PLACE' && (
+            <Pressable style={styles.lienAbsent} onPress={ouvrirClientAbsent} accessibilityRole="button">
+              <Text style={styles.lienAbsentTexte}>Client absent ?</Text>
+            </Pressable>
+          )}
         </View>
       )}
+
+      <ModaleInterruption
+        visible={modaleOuverte}
+        enCours={enCours}
+        message={messageModale}
+        onAnnuler={() => setModaleOuverte(false)}
+        onConfirmer={interrompre}
+      />
     </View>
   );
 }
@@ -367,7 +418,11 @@ const styles = StyleSheet.create({
 
   // Bandeau bleu nuit
   entete: { backgroundColor: couleurs.bleuNuit, paddingHorizontal: espace.l, paddingBottom: 56 },
+  enteteHaut: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   retour: { flexDirection: 'row', alignItems: 'center', minHeight: 48, alignSelf: 'flex-start' },
+  lienEntete: { ...typo.titreBarre, color: couleurs.surface, textDecorationLine: 'underline' },
+  lienAbsent: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  lienAbsentTexte: { ...typo.corpsFort, color: couleurs.information, textDecorationLine: 'underline' },
   retourTexte: { ...typo.titreBarre, color: couleurs.surface },
   enteteMotif: { ...typo.corps, color: couleurs.texteSecondaireSurNuit, marginTop: espace.s },
   enteteClient: { ...typo.nomClient, color: couleurs.surface },
