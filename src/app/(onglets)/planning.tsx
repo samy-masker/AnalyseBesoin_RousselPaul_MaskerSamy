@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BadgeStatut, BoutonSecondaire, EnteteAppli, LigneIntervention } from '../../components';
 import { debutDe, enHeure, enMinutes, estChantier, finDe } from '../../features/interventions/outils';
 import { useInterventionsDuJour } from '../../features/interventions/useInterventionsDuJour';
+import { useOuvrirFiche } from '../../features/interventions/navigation';
 import { couleurs, espace, rayons, statuts, typo } from '../../theme';
 import type { Intervention } from '../../types';
 
@@ -59,7 +60,7 @@ function SelecteurVue({ vue, onChange }: { vue: Vue; onChange: (v: Vue) => void 
 // Un créneau = une intervention + l'endroit où la dessiner (début et fin en minutes).
 type CreneauData = { intervention: Intervention; client: string; debut: number; fin: number };
 
-function Creneau({ creneau }: { creneau: CreneauData }) {
+function Creneau({ creneau, onPress }: { creneau: CreneauData; onPress: () => void }) {
   const { intervention, client, debut, fin } = creneau;
   const hauteur = ((fin - debut) / 60) * HAUTEUR_HEURE; // la durée donne la hauteur
 
@@ -68,7 +69,9 @@ function Creneau({ creneau }: { creneau: CreneauData }) {
   const couleurTexte = actif ? couleurs.surface : couleurs.encre;
 
   return (
-    <View
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
       style={[
         styles.creneau,
         { top: positionDe(debut), height: hauteur, backgroundColor: statuts[intervention.statut].fond },
@@ -89,13 +92,14 @@ function Creneau({ creneau }: { creneau: CreneauData }) {
           {client}, {intervention.adresse.rue}
         </Text>
       )}
-    </View>
+    </Pressable>
   );
 }
 
 export default function Planning() {
   const insets = useSafeAreaInsets();
   const { interventions, clients, etat, recharger } = useInterventionsDuJour();
+  const ouvrirFiche = useOuvrirFiche();
   const [vue, setVue] = useState<Vue>('jour'); // vue affichée
 
   // ---------- CALCUL DE LA SEMAINE EN COURS ----------
@@ -181,7 +185,7 @@ export default function Planning() {
 
           {/* Les interventions, placées chacune à leur horaire */}
           {creneaux.map((c) => (
-            <Creneau key={c.intervention.id} creneau={c} />
+            <Creneau key={c.intervention.id} creneau={c} onPress={() => ouvrirFiche(c.intervention.id)} />
           ))}
 
           {/* Ligne rouge : l'heure qu'il est maintenant */}
@@ -205,7 +209,7 @@ export default function Planning() {
             client={nomClient(i.clientId)}
             ville={i.adresse.ville}
             statut={i.statut}
-            onPress={() => {}} // À FAIRE : ouvrir la fiche de l'intervention
+            onPress={() => ouvrirFiche(i.id)}
           />
         ))}
       </ScrollView>

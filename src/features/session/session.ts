@@ -27,3 +27,9 @@ export function getInitiales(): string {
   // charAt(0) = la première lettre (renvoie un texte vide si le mot est vide)
   return (technicienConnecte.prenom.charAt(0) + technicienConnecte.nom.charAt(0)).toUpperCase();
 }
+
+// Nom complet pour la fiche ("Alain Rousseau"), ou un texte vide si personne n'est connecté.
+export function getNomComplet(): string {
+  if (!technicienConnecte) return '';
+  return `${technicienConnecte.prenom} ${technicienConnecte.nom}`;
+}

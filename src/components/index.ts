@@ -10,3 +10,4 @@ export { BoutonSecondaire } from './BoutonSecondaire';
 export { BadgeStatut } from './BadgeStatut';
 export { LigneIntervention } from './LigneIntervention';
 export { EnteteAppli } from './EnteteAppli';
+export { FriseStatut } from './FriseStatut';

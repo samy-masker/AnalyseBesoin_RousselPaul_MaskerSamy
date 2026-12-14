@@ -12,6 +12,7 @@ import { AnneauProgression } from '../../features/accueil/AnneauProgression';
 import { HORS_LIGNE_TEST } from '../../features/accueil/donneesTest';
 import { debutDe, depuisDe, enHeure, enMinutes, estChantier, finDe } from '../../features/interventions/outils';
 import { useInterventionsDuJour } from '../../features/interventions/useInterventionsDuJour';
+import { useOuvrirFiche } from '../../features/interventions/navigation';
 import { couleurs, espace, rayons, statuts, typo } from '../../theme';
 import type { StatutCle } from '../../theme';
 
@@ -83,6 +84,7 @@ function Erreur({ onReessayer }: { onReessayer: () => void }) {
 export default function Accueil() {
   // Le hook renvoie 4 choses ; on les récupère d'un coup entre accolades.
   const { interventions, clients, etat, recharger } = useInterventionsDuJour();
+  const ouvrirFiche = useOuvrirFiche(); // appelée avant les "return" : un hook ne se place jamais après
 
   // Selon l'état du chargement, on affiche un écran différent.
   if (etat === 'chargement') return <Chargement />;
@@ -171,8 +173,11 @@ export default function Accueil() {
             </View>
             <Text style={styles.carteClient}>{nomClient(interventionActive.clientId)}</Text>
             <Text style={styles.carteTitre}>{interventionActive.motif}</Text>
-            {/* À FAIRE : ouvrir la fiche de l'intervention (écrans 03 à 05) */}
-            <BoutonPrincipal texte="Reprendre l'intervention" icone="play-outline" onPress={() => {}} />
+            <BoutonPrincipal
+              texte="Reprendre l'intervention"
+              icone="play-outline"
+              onPress={() => ouvrirFiche(interventionActive.id)}
+            />
           </View>
         )}
 
@@ -191,7 +196,7 @@ export default function Accueil() {
               client={nomClient(i.clientId)}
               ville={i.adresse.ville}
               statut={i.statut}
-              onPress={() => {}} // À FAIRE : ouvrir la fiche de cette intervention
+              onPress={() => ouvrirFiche(i.id)}
             />
           ))}
         </View>
