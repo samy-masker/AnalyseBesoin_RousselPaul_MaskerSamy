@@ -10,9 +10,16 @@ import type { Technicien } from '../../types';
 // "let" = une variable qu'on peut réassigner (contrairement à "const").
 // "Technicien | null" : soit un technicien, soit rien (personne de connecté).
 let technicienConnecte: Technicien | null = null;
+// Moment de la connexion (affiché dans le profil). "Date | null" : une date, ou rien si personne n'est connecté.
+let heureConnexion: Date | null = null;
 
 export function definirTechnicien(technicien: Technicien | null): void {
   technicienConnecte = technicien;
+  heureConnexion = technicien ? new Date() : null; // new Date() = maintenant
+}
+
+export function getHeureConnexion(): Date | null {
+  return heureConnexion;
 }
 
 // Identifiant du technicien connecté (ex. "t1"), ou un texte vide si personne.
