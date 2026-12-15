@@ -22,7 +22,7 @@ y compris sans réseau.
 - [x] Étape 1 - Analyse du besoin (ce dépôt)
 - [x] Étape 2 - Maquette
 - [x] Étape 3 - Diagrammes UML
-- [ ] Étape 4 - Développement React Native
+- [ ] Étape 4 - Développement React Native (en cours : paliers 1 à 3 faits, palier 4 hors ligne en cours)
 
 ## Livrables de l'étape 1
 
@@ -56,13 +56,16 @@ y compris sans réseau.
 ```
 .
 ├── README.md
-└── docs/
-    ├── 01-questions-entretien.md
-    ├── 02-compte-rendu.md
-    ├── 03-personas.md
-    ├── 04-user-stories.md
-    ├── 05-regles-de-gestion.md
-    └── 06-exigences-non-fonctionnelles.md
+├── docs/               analyse, maquette, UML, guides (voir les tableaux ci-dessus)
+├── api/seed.js         génère la base de test api/db.json (ignorée par Git)
+├── .env.example        modèle du fichier .env (adresse de l'API)
+└── src/
+    ├── app/            les écrans (Expo Router : un fichier = un écran)
+    ├── components/     composants réutilisables (boutons, en-tête, frise de statut)
+    ├── features/       logique propre à chaque écran (accueil, interventions, session)
+    ├── services/       contrat de Paul : API, règles de gestion, authentification
+    ├── theme/          couleurs, textes, espaces
+    └── types/          modèle de données
 ```
 
 ## Initialisation du projet
@@ -102,10 +105,79 @@ npm --version
 
 ## Lancement
 
-Pour les étapes 1 et 2 (analyse, maquette), il n'y a rien à exécuter : les livrables sont des documents Markdown
+Pour les étapes 1 à 3 (analyse, maquette, UML), il n'y a rien à exécuter : les livrables sont des documents Markdown
 à lire dans le dossier `docs/`.
 
-Les instructions de lancement de l'application (Expo, json-server) seront ajoutées à l'étape 4.
+### Lancer l'application (étape 4)
+
+Prérequis : Node.js (voir ci-dessus), l'application **Expo Go** sur le téléphone, et le téléphone sur le même réseau
+que l'ordinateur (Wi-Fi ou partage de connexion).
+
+1. Installer les dépendances (une fois, puis après chaque `git pull` qui change `package.json`) :
+
+```bash
+npm install
+```
+
+2. Générer la base de test. Les dates sont calculées à partir d'aujourd'hui : à refaire chaque jour pour retrouver
+des interventions du jour, et pour remettre les données à zéro.
+
+```bash
+npm run api:seed
+```
+
+3. Lancer l'API factice json-server (terminal 1, à laisser ouvert) :
+
+```bash
+npm run api
+```
+
+4. Indiquer à l'application où se trouve l'API. Créer le fichier `.env` à la racine (ignoré par Git, modèle dans
+`.env.example`) avec l'adresse IP de l'ordinateur :
+
+```bash
+hostname -I
+echo "EXPO_PUBLIC_API_URL=http://<ADRESSE_IP>:3000" > .env
+```
+
+`localhost` ne fonctionne que sur l'ordinateur lui-même. Sur un vrai téléphone, il faut l'IP de l'ordinateur : elle
+change quand on change de réseau, il faut alors refaire cette étape. Émulateur Android : `http://10.0.2.2:3000`.
+
+5. Lancer l'application (terminal 2) puis scanner le QR code avec Expo Go. L'option `-c` vide le cache pour relire le `.env` :
+
+```bash
+npx expo start -c
+```
+
+### Comptes de test
+
+| Identifiant | Mot de passe |
+|---|---|
+| `alain` | `alain123` |
+| `theo` | `theo123` |
+| `aminata` | `aminata123` |
+
+### Écarts avec la conception
+
+Écarts entre la maquette et l'application, avec leur justification.
+
+- **Planning** : pas de vue Semaine (maquette 12). Le service ne renvoie que les interventions du jour.
+- **Police** : police du système (SF Pro, Roboto) au lieu d'Inter, pour ne pas ajouter de dépendance.
+- **Compte rendu** : trois champs (diagnostic, relevés, travaux) présentés comme une liste dans la fiche. Ils sont
+  enregistrés dans le champ unique `contenu` du modèle, sous forme de texte JSON.
+- **Pièces** : le bouton "moins" retire la pièce puis la rajoute avec la quantité diminuée, car le service ajoute
+  toujours des quantités. Les pièces sont facultatives : le bouton principal de la fiche enchaîne compte rendu,
+  photos, récapitulatif.
+- **Photos** : le type Avant ou Après se choisit à chaque photo. La règle impose 2 photos minimum, sans exiger une
+  avant et une après. Pas de suppression de photo.
+- **Signature** : accessible depuis le récapitulatif, grisée tant que le compte rendu est incomplet.
+- **Profil** : "Technicien chauffagiste" est un texte fixe, la fonction n'existe pas dans le modèle de données.
+- **Valeurs provisoires** : le nombre d'actions en attente et l'indicateur "Hors ligne" (`src/features/accueil/donneesTest.ts`)
+  seront remplacés par le travail hors ligne.
+
+### Workflow Git
+
+Branches, pull requests, "Squash and merge" : voir `docs/09-workflow-git.md`.
 
 ## Conventions de travail
 
