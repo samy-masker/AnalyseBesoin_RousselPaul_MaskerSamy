@@ -16,6 +16,7 @@ import { BoutonPrincipal } from '../../../components';
 import {
   ajouterPiece, getClient, getIntervention, getPieces, retirerPiece,
 } from '../../../services/intervention';
+import { messageErreur } from '../../../services/helperReseau';
 import type { ResultatAction } from '../../../services/intervention';
 import { couleurs, espace, rayons, tailles, typo } from '../../../theme';
 import type { Piece, PieceUtilisee } from '../../../types';
@@ -55,7 +56,8 @@ export default function PiecesUtilisees() {
       setUtilisees([...intervention.piecesUtilisees]);
       setTitre(client ? `${client.nom}, ${intervention.motif.toLowerCase()}` : intervention.motif);
     }
-    charger();
+    // .catch : si le serveur ne répond pas, on affiche l'erreur au lieu de rester bloqué.
+    charger().catch((e) => setMessage(messageErreur(e, 'Chargement impossible.')));
   }, [id]);
 
   // Exécute une action du service de Paul, puis met l'écran à jour avec le résultat.

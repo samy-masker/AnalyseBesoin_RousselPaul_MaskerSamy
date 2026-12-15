@@ -14,6 +14,7 @@ import { BoutonPrincipal } from '../../../components';
 import { prendreUnePhoto } from '../../../features/interventions/camera';
 import { heureDe, PHOTOS_MAX, PHOTOS_MIN } from '../../../features/interventions/outils';
 import { ajouterPhoto, getClient, getIntervention } from '../../../services/intervention';
+import { messageErreur } from '../../../services/helperReseau';
 import { couleurs, espace, rayons, tailles, typo } from '../../../theme';
 import type { Photo, TypePhoto } from '../../../types';
 
@@ -44,7 +45,8 @@ export default function Photos() {
       setPhotos([...intervention.photos]);
       setTitre(client ? `${client.nom}, ${intervention.motif.toLowerCase()}` : intervention.motif);
     }
-    charger();
+    // .catch : si le serveur ne répond pas, on affiche l'erreur au lieu de rester bloqué.
+    charger().catch((e) => setMessage(messageErreur(e, 'Chargement impossible.')));
   }, [id]);
 
   // Ouvre l'appareil photo, puis envoie la photo au service de Paul.

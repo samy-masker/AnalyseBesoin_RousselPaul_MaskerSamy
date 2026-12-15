@@ -16,6 +16,7 @@ import {
   adresseComplete, ajouterMinutes, debutDe, finDe, heureDe, MOTIFS_ABSENCE,
 } from '../../../features/interventions/outils';
 import { ajouterPhoto, changerStatut, getClient, getIntervention } from '../../../services/intervention';
+import { messageErreur } from '../../../services/helperReseau';
 import { couleurs, espace, rayons, tailles, typo } from '../../../theme';
 import type { Client, Intervention } from '../../../types';
 
@@ -31,6 +32,7 @@ export default function ClientAbsent() {
   const [nbPhotos, setNbPhotos] = useState(0);                // photos ajoutées depuis cet écran
   const [message, setMessage] = useState<string | null>(null); // erreur affichée en rouge
   const [enCours, setEnCours] = useState(false);
+  const [erreurChargement, setErreurChargement] = useState<string | null>(null); // erreur si le serveur ne répond pas
 
   useEffect(() => {
     async function charger() {
@@ -39,7 +41,8 @@ export default function ClientAbsent() {
       setIntervention(trouvee);
       setClient(await getClient(trouvee.clientId));
     }
-    charger();
+    // .catch : si le serveur ne répond pas, on affiche l'erreur au lieu de rester bloqué.
+    charger().catch((e) => setErreurChargement(messageErreur(e, 'Chargement impossible.')));
   }, [id]);
 
   // Photo facultative : même appareil photo que l'écran Photos, classée "Avant" (état des lieux à l'arrivée).
@@ -75,7 +78,7 @@ export default function ClientAbsent() {
   if (!intervention) {
     return (
       <View style={[styles.ecran, styles.centre, { paddingTop: insets.top }]}>
-        <Text style={styles.info}>Chargement...</Text>
+        <Text style={styles.info}>{erreurChargement ?? 'Chargement...'}</Text>
       </View>
     );
   }

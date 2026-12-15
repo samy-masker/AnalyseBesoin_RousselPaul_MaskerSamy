@@ -15,6 +15,7 @@ import { BoutonPrincipal, BoutonSecondaire } from '../../../components';
 import { CHAMPS, estRempli, lireChamps } from '../../../features/interventions/compteRendu';
 import { PHOTOS_MIN } from '../../../features/interventions/outils';
 import { cloturer, getClient, getIntervention, getPieces } from '../../../services/intervention';
+import { messageErreur } from '../../../services/helperReseau';
 import { couleurs, espace, rayons, statuts, tailles, typo } from '../../../theme';
 import type { Intervention, Piece } from '../../../types';
 
@@ -29,6 +30,7 @@ export default function Recapitulatif() {
   const [titre, setTitre] = useState('');
   const [message, setMessage] = useState<string | null>(null); // erreur renvoyée par le service de Paul
   const [enCours, setEnCours] = useState(false);               // vrai pendant la clôture
+  const [erreurChargement, setErreurChargement] = useState<string | null>(null); // erreur si le serveur ne répond pas
 
   // useFocusEffect : recharge les données à chaque retour sur cet écran
   // (le technicien peut aller ajouter une photo, puis revenir ici : le récapitulatif doit être à jour).
@@ -41,7 +43,8 @@ export default function Recapitulatif() {
       setIntervention(trouvee);
       setTitre(client ? `${client.nom}, ${trouvee.motif.toLowerCase()}` : trouvee.motif);
     }
-    charger();
+    // .catch : si le serveur ne répond pas, on affiche l'erreur au lieu de rester bloqué.
+    charger().catch((e) => setErreurChargement(messageErreur(e, 'Chargement impossible.')));
   }, [id]));
 
   // Envoie la clôture au service de Paul. S'il refuse, on affiche son message tel quel.
@@ -60,7 +63,7 @@ export default function Recapitulatif() {
   if (!intervention) {
     return (
       <View style={[styles.ecran, styles.centre, { paddingTop: insets.top }]}>
-        <Text style={styles.info}>Chargement...</Text>
+        <Text style={styles.info}>{erreurChargement ?? 'Chargement...'}</Text>
       </View>
     );
   }
