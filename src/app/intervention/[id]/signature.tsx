@@ -14,6 +14,7 @@ import type { SignatureViewRef } from 'react-native-signature-canvas';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BoutonPrincipal } from '../../../components';
 import { enregistrerSignature, getClient, getIntervention } from '../../../services/intervention';
+import { messageErreur } from '../../../services/helperReseau';
 import { couleurs, espace, rayons, tailles, typo } from '../../../theme';
 
 // Style de la mini page web : on cache les boutons de la bibliothèque (on a les nôtres, plus gros)
@@ -47,7 +48,8 @@ export default function Signature() {
       const client = await getClient(intervention.clientId);
       if (client) setNom(client.nom);
     }
-    charger();
+    // .catch : si le serveur ne répond pas, on affiche l'erreur au lieu de rester bloqué.
+    charger().catch((e) => setMessage(messageErreur(e, 'Chargement impossible.')));
   }, [id]);
 
   // Appelée par la bibliothèque quand on lui a demandé l'image : "image" est la signature en texte (base64).

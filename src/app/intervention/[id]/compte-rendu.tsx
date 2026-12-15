@@ -19,6 +19,7 @@ import {
 import type { ChampsCompteRendu, CleChamp } from '../../../features/interventions/compteRendu';
 import { heureDe } from '../../../features/interventions/outils';
 import { enregistrerCompteRendu, getClient, getIntervention } from '../../../services/intervention';
+import { messageErreur } from '../../../services/helperReseau';
 import { couleurs, espace, rayons, tailles, typo } from '../../../theme';
 
 // Délai (en millisecondes) entre la dernière frappe et l'enregistrement.
@@ -55,7 +56,8 @@ export default function CompteRendu() {
       }
       setPret(true);
     }
-    charger();
+    // .catch : si le serveur ne répond pas, on affiche l'erreur au lieu de rester bloqué.
+    charger().catch((e) => setErreur(messageErreur(e, 'Chargement impossible.')));
   }, [id]);
 
   // Envoie le texte au service de Paul (qui applique ses règles et renvoie ok ou une erreur).
