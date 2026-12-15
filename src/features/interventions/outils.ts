@@ -5,11 +5,6 @@
 // ============================================================
 import type { Adresse, Intervention } from '../../types';
 
-// Le modèle de données ne contient pas de durée ni d'heure de fin pour une intervention
-// d'une journée (seulement l'heure de début). La maquette en affiche une : en attendant
-// un vrai champ, on suppose 1 h 30. Si Paul ajoute un champ, on ne modifiera que cette partie.
-export const DUREE_PAR_DEFAUT_MIN = 90;
-
 // "2026-12-14T08:00:00" -> "08:00" (on garde les caractères 11 à 16 du texte).
 export function heureDe(dateIso: string): string {
   return dateIso.slice(11, 16);
@@ -31,7 +26,8 @@ export function debutDe(i: Intervention): string {
   return heureDe(i.dateHeurePrevue);
 }
 export function finDe(i: Intervention): string {
-  return ajouterMinutes(debutDe(i), DUREE_PAR_DEFAUT_MIN);
+  // dureePrevue (en minutes) est fournie par le service de Paul pour chaque intervention.
+  return ajouterMinutes(debutDe(i), i.dureePrevue);
 }
 
 // 90 -> "1 h 30", 60 -> "1 h", 45 -> "45 min"

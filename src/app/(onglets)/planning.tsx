@@ -125,8 +125,8 @@ export default function Planning() {
     .filter((i) => !estChantier(i))
     .sort((a, b) => a.dateHeurePrevue.localeCompare(b.dateHeurePrevue)); // du plus tôt au plus tard
 
-  // On fabrique les créneaux. La durée est la même pour tous (1 h 30), donc deux interventions
-  // proches se chevauchent : on arrête chaque créneau quand le suivant commence.
+  // On fabrique les créneaux. Chaque intervention a sa durée (dureePrevue). Si deux interventions
+  // se chevauchent, on arrête le créneau quand le suivant commence.
   const creneaux: CreneauData[] = enGrille.map((intervention, index) => {
     const suivante = enGrille[index + 1]; // l'intervention d'après (undefined pour la dernière)
     const debut = enMinutes(debutDe(intervention));
