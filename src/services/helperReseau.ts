@@ -5,17 +5,10 @@ import { API_URL } from './config';
 const TIMEOUT_MS = 5000;
 
 export class ErreurReseau extends Error {
-  constructor(message: string, readonly status?: number) {
+  constructor(message: string) {
     super(message);
     this.name = 'ErreurReseau';
   }
-}
-
-export function messageErreur(
-  erreur: unknown,
-  messageParDefaut: string
-): string {
-  return erreur instanceof Error ? erreur.message : messageParDefaut;
 }
 
 async function requete<T>(
@@ -37,8 +30,7 @@ async function requete<T>(
     if (!res.ok) {
       const detail = await res.text().catch(() => '');
       throw new ErreurReseau(
-        `Erreur ${res.status} sur ${methode} ${chemin}${detail ? ' — ' + detail.slice(0, 200) : ''}`,
-        res.status
+        `Erreur ${res.status} sur ${methode} ${chemin}${detail ? ' — ' + detail.slice(0, 200) : ''}`
       );
     }
 
@@ -47,11 +39,8 @@ async function requete<T>(
     return (await res.json()) as T;
   } catch (e) {
     if (e instanceof ErreurReseau) throw e;
-    if (e instanceof Error && e.name === 'AbortError') {
+    if ((e as Error).name === 'AbortError') {
       throw new ErreurReseau('Le serveur ne répond pas (délai dépassé).');
-    }
-    if (e instanceof SyntaxError) {
-      throw new ErreurReseau(`Réponse invalide du serveur pour ${methode} ${chemin}.`);
     }
     throw new ErreurReseau('Impossible de joindre le serveur. Vérifiez votre réseau.');
   } finally {

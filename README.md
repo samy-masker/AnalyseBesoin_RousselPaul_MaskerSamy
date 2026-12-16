@@ -175,6 +175,20 @@ npx expo start -c
 - **Valeurs provisoires** : le nombre d'actions en attente et l'indicateur "Hors ligne" (`src/features/accueil/donneesTest.ts`)
   seront remplacés par le travail hors ligne.
 
+### Stockage hors ligne
+
+- `src/offline/stockage.ts` fournit une couche JSON au-dessus d'AsyncStorage.
+- `src/offline/fileActions.ts` conserve les interventions téléchargées sous la clé `interventions`
+  et les actions locales sous la clé `file`.
+- Chaque modification conserve d'abord son résultat dans la base locale, puis empile une
+  `ActionEnAttente` avec un identifiant unique. Une coupure réseau ne fait donc pas échouer
+  l'action côté écran.
+- `src/offline/synchronisation.ts` envoie les actions au retour du réseau, dans l'ordre
+  chronologique. Il vérifie l'idempotence avec `actionsRecues` avant chaque `PATCH`.
+- Les actions en erreur restent dans la file et arrêtent la synchronisation. Une
+  intervention terminée n'est purgée du cache que si toutes ses actions sont envoyées
+  et que le serveur confirme son statut `TERMINEE`.
+
 ### Workflow Git
 
 Branches, pull requests, "Squash and merge" : voir `docs/09-workflow-git.md`.
