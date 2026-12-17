@@ -55,6 +55,7 @@ import {
   lireInterventionsLocales,
   mettreAJourAction,
 } from './fileActions';
+import { libelleAction } from './hooks';
 import {
   avecVerrou,
   ecrire,
@@ -177,6 +178,57 @@ describe('file hors ligne', () => {
     await expect(lireInterventionsLocales()).resolves.toEqual([
       intervention(),
     ]);
+  });
+});
+
+describe('libellés de synchronisation', () => {
+  it('affiche un libellé lisible pour un changement de statut', () => {
+    const action = {
+      id: 'a1',
+      interventionId: 'i1',
+      typeAction: 'STATUT' as const,
+      payload: { intervention: intervention({ statut: 'SUR_PLACE' }) },
+      etat: 'EN_ATTENTE' as const,
+      horodatage: '2026-12-16T12:00:00.000Z',
+      tentatives: 0,
+    };
+
+    expect(libelleAction(action)).toBe('Statut : Sur place');
+  });
+
+  it('affiche le type Avant ou Après pour une photo', () => {
+    const action = {
+      id: 'a2',
+      interventionId: 'i1',
+      typeAction: 'PHOTO' as const,
+      payload: { photo: { type: 'AVANT' as const } },
+      etat: 'EN_ATTENTE' as const,
+      horodatage: '2026-12-16T12:00:00.000Z',
+      tentatives: 0,
+    };
+
+    expect(libelleAction(action)).toContain('Photo avant');
+  });
+
+  it('identifie une pièce ou un compte rendu', () => {
+    const base = {
+      id: 'a3',
+      interventionId: 'i1',
+      payload: { intervention: intervention() },
+      etat: 'EN_ATTENTE' as const,
+      horodatage: '2026-12-16T12:00:00.000Z',
+      tentatives: 0,
+    };
+
+    expect(libelleAction({
+      ...base,
+      typeAction: 'PIECES',
+    })).toContain('Pièces utilisées');
+    expect(libelleAction({
+      ...base,
+      id: 'a4',
+      typeAction: 'COMPTE_RENDU',
+    })).toContain('Compte rendu');
   });
 });
 

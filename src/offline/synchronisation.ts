@@ -6,9 +6,10 @@ import {
   lireInterventionsLocales,
   enregistrerInterventionsLocales,
   CLE_FILE_ACTIONS,
+  lireFile,
+  mettreAJourAction,
 } from './fileActions';
 import { ecrire, lire } from './stockage';
-import { lireFile, mettreAJourAction } from './fileActions';
 
 export type LigneMinimale = {
   id: string;

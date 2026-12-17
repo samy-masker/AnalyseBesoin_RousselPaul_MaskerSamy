@@ -1,17 +1,7 @@
-// src/offline/fileActions.ts
-// Gestion de la file d'actions à synchroniser avec le serveur.
-// Les actions sont stockées dans AsyncStorage sous la clé 'file'.
-
 import * as Crypto from 'expo-crypto';
 
 import { ActionEnAttente, EtatAction, TypeAction } from '../types';
 import { avecVerrou, ecrire, lire } from './stockage';
-
-// Management of the local queue of actions to be synchronized with the server. 
-// Actions are stored in AsyncStorage under the key 'file'.
-// Each action has a unique ID, the intervention ID it relates to, the type of action, 
-// a payload (unknown type), its state (pending, in progress, done, failed), and a timestamp.
-// Possible states of an action are: 'EN_ATTENTE' (pending), 'EN_COURS' (in progress), 'ENVOYE' (sent), 'ERREUR' (error).
 
 export const CLE_INTERVENTIONS = 'interventions';
 export const CLE_FILE_ACTIONS = 'file';
@@ -55,7 +45,6 @@ export async function empilerAction(
   return action;
 }
 
-// Update the state of an action in the queue.
 export async function mettreAJourAction(
   actionId: string,
   etat: EtatAction,

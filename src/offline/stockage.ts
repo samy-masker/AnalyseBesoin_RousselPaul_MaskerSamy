@@ -1,16 +1,7 @@
-// src/offline/stockage.ts
-// Gestion du stockage local via AsyncStorage, avec verrou sur la clé pour éviter les conditions de course. 
-
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const verrous = new Map<string, Promise<void>>();
 
-// read/write/delete AsyncStorage with a lock on the key, 
-// to avoid race conditions when multiple operations are performed in parallel on the same key.
-
-// The lock is implemented using a Map of Promises. 
-// Each key has a Promise that resolves when the previous operation on that key is finished. 
-// When a new operation is requested, it waits for the previous Promise to resolve before executing.
 export async function avecVerrou<T>(
   cle: string,
   operation: () => Promise<T>

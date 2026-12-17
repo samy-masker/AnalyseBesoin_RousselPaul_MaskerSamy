@@ -1,14 +1,5 @@
 // src/services/intervention.ts
-// Gestion des interventions côté mobile, avec règles métier et synchronisation.
 
-import {
-  empilerAction,
-  enregistrerInterventionsLocales,
-  lireFile,
-  lireInterventionsLocales,
-} from '../offline/fileActions';
-import { avecVerrou, ecrire, lire } from '../offline/stockage';
-import { declencherSynchro } from '../offline/synchronisation';
 import {
   Client,
   CompteRendu,
@@ -20,8 +11,18 @@ import {
 import { apiIntervention } from './api-intervention';
 import { http } from './helperReseau';
 import { verifierTransition } from './regles';
+import {
+  empilerAction,
+  enregistrerInterventionsLocales,
+  lireFile,
+  lireInterventionsLocales,
+} from '../offline/fileActions';
+import { avecVerrou, ecrire, lire } from '../offline/stockage';
+import { declencherSynchro } from '../offline/synchronisation';
 
+// ---------------------------------------------------------------------------
 // Types du contrat
+// ---------------------------------------------------------------------------
 
 export type DonneesStatut = {
   sousStatut?: SousStatut; // obligatoire pour INTERROMPUE (RG32)
@@ -32,7 +33,9 @@ export type ResultatAction =
   | { ok: true; intervention: Intervention }
   | { ok: false; erreur: string }; // message en français, lisible par un technicien
 
+// ---------------------------------------------------------------------------
 // Helpers internes
+// ---------------------------------------------------------------------------
 
 const MAINTENANT = () => new Date().toISOString().slice(0, 19);
 
@@ -67,7 +70,9 @@ function dansPlageMultiJour(i: Intervention, jour: string): boolean {
   return i.dateDebut.slice(0, 10) <= jour && i.dateFin.slice(0, 10) >= jour;
 }
 
+// ---------------------------------------------------------------------------
 // Lecture
+// ---------------------------------------------------------------------------
 
 /**
  * Interventions du jour pour un technicien donné.
@@ -179,7 +184,9 @@ export async function getPieces(): Promise<Piece[]> {
   }
 }
 
+// ---------------------------------------------------------------------------
 // Actions — toutes renvoient ResultatAction
+// ---------------------------------------------------------------------------
 
 /**
  * Change le statut d'une intervention.
