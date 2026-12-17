@@ -10,7 +10,9 @@ export const apiIntervention = {
 
   parId: async (id: string): Promise<Intervention | null> => {
     try {
-      return await http.get<Intervention>(`/interventions/${encodeURIComponent(id)}`);
+      return await http.get<Intervention>(
+        `/interventions/${encodeURIComponent(id)}`
+      );
     } catch (erreur) {
       if (erreur instanceof ErreurReseau && erreur.status === 404) return null;
       throw erreur;

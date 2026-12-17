@@ -518,7 +518,7 @@ describe('RG32 — interruption', () => {
 describe('Transitions interdites', () => {
   // Matrice des transitions qui ne doivent JAMAIS être autorisées.
   // Si une nouvelle règle ouvre une transition, il faut alors l'ajouter explicitement dans les describe ci-dessus.
-  const interdites: Array<[Statut, Statut]> = [
+  const interdites: [Statut, Statut][] = [
     ['PLANIFIEE', 'TERMINEE'],
     ['PLANIFIEE', 'CLIENT_ABSENT'],
     ['PLANIFIEE', 'INTERROMPUE'],

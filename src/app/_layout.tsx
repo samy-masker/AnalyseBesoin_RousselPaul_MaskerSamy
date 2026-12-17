@@ -7,8 +7,14 @@
 // Un fichier qui s'appelle _layout.tsx décrit comment ses écrans sont organisés.
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar'; // la barre du haut du téléphone (heure, batterie)
+import { useEffect } from 'react';
+import { demarrerSynchronisationAutomatique } from '../offline/synchronisation';
 
 export default function RootLayout() {
+  useEffect(() => {
+    demarrerSynchronisationAutomatique();
+  }, []);
+
   return (
     // <> ... </> : un conteneur invisible, car un composant doit renvoyer un seul élément
     <>

@@ -102,7 +102,7 @@ export default function ClientAbsent() {
 
       <ScrollView contentContainerStyle={styles.defilement}>
         <Text style={styles.consigne}>
-          {arrivee}Déclaration possible depuis {possibleDepuis} (15 minutes après l'heure prévue).
+          {arrivee}Déclaration possible depuis {possibleDepuis} (15 minutes après l&apos;heure prévue).
         </Text>
 
         {/* ----- Motif obligatoire ----- */}

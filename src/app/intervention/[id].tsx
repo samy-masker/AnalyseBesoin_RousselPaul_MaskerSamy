@@ -5,11 +5,11 @@
 //   Sur place / Chantier en cours -> la liste du compte rendu et le bouton pour le remplir.
 // Le nom du fichier "[id].tsx" (entre crochets) veut dire : l'adresse est /intervention/<un identifiant>.
 // ============================================================
+import { Ionicons } from '@expo/vector-icons';
+import type { Href } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import type { Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BadgeStatut, BoutonPrincipal, BoutonSecondaire, FriseStatut } from '../../components';
 import { ModaleInterruption } from '../../features/interventions/ModaleInterruption';
@@ -20,8 +20,8 @@ import {
 import { getNomComplet } from '../../features/session/session';
 import { changerStatut, getClient, getIntervention } from '../../services/intervention';
 import { couleurs, espace, rayons, statuts, tailles, typo } from '../../theme';
-import { LABELS_SOUS_STATUT } from '../../types';
 import type { Client, Intervention, SousStatut, Statut } from '../../types';
+import { LABELS_SOUS_STATUT } from '../../types';
 
 // Dans quelle étape de la frise (0 à 3) se trouve-t-on ?
 function etapeDe(statut: Statut): number {

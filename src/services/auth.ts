@@ -9,10 +9,14 @@ export type ResultatConnexion =
   | { ok: true; technicien: Technicien }
   | { ok: false; erreur: string };
 
+const attendre = (ms: number) =>
+  new Promise<void>((r) => setTimeout(r, ms));
+
 export async function seConnecter(
   identifiant: string,
   motDePasse: string
 ): Promise<ResultatConnexion> {
+  await attendre(300);
   if (!identifiant.trim() || !motDePasse.trim()) {
     return { ok: false, erreur: 'Identifiant et mot de passe obligatoires.' };
   }
@@ -26,7 +30,6 @@ export async function seConnecter(
       erreur: messageErreur(erreur, 'Impossible de joindre le serveur.'),
     };
   }
-
   if (!utilisateur) {
     return { ok: false, erreur: 'Identifiant inconnu.' };
   }

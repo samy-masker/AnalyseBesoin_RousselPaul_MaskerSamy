@@ -91,7 +91,9 @@ export default function CompteRendu() {
   // Si on quitte l'écran (flèche retour ou geste) avant la fin du minuteur,
   // on enregistre tout de suite. "ref" garde toujours la version la plus récente des champs.
   const champsRecents = useRef(champs);
-  champsRecents.current = champs;
+  useEffect(() => {
+    champsRecents.current = champs;
+  }, [champs]);
   useEffect(() => {
     return () => {
       enregistrer(champsRecents.current);

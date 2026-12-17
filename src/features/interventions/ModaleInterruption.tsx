@@ -5,7 +5,7 @@
 // Cette fenêtre ne parle pas au service de Paul : elle renvoie le choix à la fiche (onConfirmer),
 // qui fait l'appel et nous donne le message d'erreur éventuel.
 // ============================================================
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -23,21 +23,36 @@ type Props = {
 };
 
 export function ModaleInterruption({ visible, enCours, message, onAnnuler, onConfirmer }: Props) {
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onAnnuler}>
+      {visible && (
+        <ContenuInterruption
+          enCours={enCours}
+          message={message}
+          onAnnuler={onAnnuler}
+          onConfirmer={onConfirmer}
+        />
+      )}
+    </Modal>
+  );
+}
+
+function ContenuInterruption({
+  enCours,
+  message,
+  onAnnuler,
+  onConfirmer,
+}: Omit<Props, 'visible'>) {
   const insets = useSafeAreaInsets();
   const [choix, setChoix] = useState<SousStatut | null>(null); // motif choisi (aucun au départ)
 
-  // À chaque ouverture de la fenêtre, on efface le choix précédent.
-  useEffect(() => {
-    if (visible) setChoix(null);
-  }, [visible]);
-
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onAnnuler}>
+    <>
       {/* Fond sombre : appuyer dessus ferme la fenêtre */}
       <Pressable style={styles.fond} onPress={onAnnuler} accessibilityLabel="Fermer" />
       <View style={[styles.panneau, { paddingBottom: insets.bottom + espace.l }]}>
         <Text style={styles.titre}>Pourquoi interrompre ?</Text>
-        <Text style={styles.consigne}>Choix obligatoire. Le planificateur replanifiera l'intervention.</Text>
+        <Text style={styles.consigne}>Choix obligatoire. Le planificateur replanifiera l&apos;intervention.</Text>
 
         <View style={styles.liste}>
           {/* SOUS_STATUTS est la liste de Paul : on affiche son libellé en français pour chacun */}
@@ -63,14 +78,14 @@ export function ModaleInterruption({ visible, enCours, message, onAnnuler, onCon
         >
           <Ionicons name="checkmark" size={24} color={!choix || enCours ? couleurs.encreSecondaire : couleurs.surface} />
           <Text style={[styles.confirmerTexte, (!choix || enCours) && styles.confirmerTexteGrise]}>
-            Confirmer l'interruption
+            Confirmer l&apos;interruption
           </Text>
         </Pressable>
         <Pressable style={styles.annuler} onPress={onAnnuler} accessibilityRole="button">
           <Text style={styles.annulerTexte}>Annuler</Text>
         </Pressable>
       </View>
-    </Modal>
+    </>
   );
 }
 
