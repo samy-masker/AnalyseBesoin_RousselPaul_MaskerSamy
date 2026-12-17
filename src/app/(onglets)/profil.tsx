@@ -8,8 +8,8 @@ import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BoutonSecondaire, EnteteAppli } from '../../components';
-// Valeurs provisoires, remplacées plus tard par les vrais outils hors ligne de Paul.
-import { ACTIONS_EN_ATTENTE_TEST, HORS_LIGNE_TEST } from '../../features/accueil/donneesTest';
+// Outils hors ligne de Paul : état du réseau et file des actions à envoyer.
+import { useEtatReseau, useFileSynchro } from '../../offline';
 import {
   definirTechnicien, getHeureConnexion, getInitiales, getNomComplet,
 } from '../../features/session/session';
@@ -47,7 +47,10 @@ export default function Profil() {
   const [message, setMessage] = useState<string | null>(null); // erreur affichée en rouge
   const [enCours, setEnCours] = useState(false);               // vrai pendant la déconnexion
 
-  const actions = ACTIONS_EN_ATTENTE_TEST;
+  // Vraies valeurs : le réseau et la file de synchronisation (on compte aussi les actions en erreur).
+  const horsLigne = useEtatReseau() === 'HORS_LIGNE';
+  const synchro = useFileSynchro();
+  const actions = synchro.enAttente + synchro.erreurs + (synchro.enCours ? 1 : 0);
   const bloque = actions > 0; // des actions attendent : on ne peut pas se déconnecter (sinon on les perdrait)
   const pluriel = actions > 1 ? 's' : '';
   // Constants.expoConfig : le contenu de app.json. "?." et "??" : valeur de secours si absent.
@@ -72,9 +75,9 @@ export default function Profil() {
       {/* Bandeau bleu nuit : barre commune + état du réseau */}
       <View style={[styles.entete, { paddingTop: insets.top }]}>
         <EnteteAppli titre="Profil" />
-        {(HORS_LIGNE_TEST || bloque) && (
+        {(horsLigne || bloque) && (
           <Text style={styles.reseau}>
-            {HORS_LIGNE_TEST && <Text style={styles.horsLigneMot}>Hors ligne  </Text>}
+            {horsLigne && <Text style={styles.horsLigneMot}>Hors ligne  </Text>}
             {bloque ? `${actions} action${pluriel} à synchroniser` : 'vos données sont enregistrées'}
           </Text>
         )}

@@ -7,7 +7,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 // Valeurs provisoires, remplacées plus tard par les vraies données de Paul.
-import { ACTIONS_EN_ATTENTE_TEST } from '../features/accueil/donneesTest';
+import { useFileSynchro } from '../offline';
 import { getInitiales } from '../features/session/session';
 import { couleurs, typo } from '../theme';
 
@@ -17,6 +17,9 @@ type Props = {
 
 export function EnteteAppli({ titre }: Props) {
   const router = useRouter(); // permet de changer d'écran : router.push('/profil')
+  // Nombre réel d'actions à envoyer : en attente + en erreur (lu dans la file de Paul)
+  const synchro = useFileSynchro();
+  const actionsAEnvoyer = synchro.enAttente + synchro.erreurs;
   return (
     <View style={styles.barre}>
       {/* Pastille avec les initiales : ouvre le profil */}
@@ -36,13 +39,13 @@ export function EnteteAppli({ titre }: Props) {
         style={styles.boutonSynchro}
         onPress={() => router.push('/synchro')}
         accessibilityRole="button"
-        accessibilityLabel={`Synchronisation, ${ACTIONS_EN_ATTENTE_TEST} actions en attente`}
+        accessibilityLabel={`Synchronisation, ${actionsAEnvoyer} actions en attente`}
       >
         <Ionicons name="sync" size={28} color={couleurs.surface} />
         {/* "cond && <Element />" : l'élément n'apparaît que si la condition est vraie */}
-        {ACTIONS_EN_ATTENTE_TEST > 0 && (
+        {actionsAEnvoyer > 0 && (
           <View style={styles.pastille}>
-            <Text style={styles.pastilleTexte}>{ACTIONS_EN_ATTENTE_TEST}</Text>
+            <Text style={styles.pastilleTexte}>{actionsAEnvoyer}</Text>
           </View>
         )}
       </Pressable>
