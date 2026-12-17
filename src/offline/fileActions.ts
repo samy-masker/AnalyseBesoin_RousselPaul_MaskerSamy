@@ -21,6 +21,19 @@ export async function lireFile(): Promise<ActionEnAttente[]> {
   return [...file].sort((a, b) => a.horodatage.localeCompare(b.horodatage));
 }
 
+export async function modifierFile(
+  modifier: (file: ActionEnAttente[]) => ActionEnAttente[]
+): Promise<ActionEnAttente[]> {
+  return avecVerrou(CLE_FILE_ACTIONS, async () => {
+    const file = await lireFile();
+    const miseAJour = modifier(file);
+    if (miseAJour !== file) {
+      await ecrire(CLE_FILE_ACTIONS, miseAJour);
+    }
+    return miseAJour;
+  });
+}
+
 export async function empilerAction(
   interventionId: string,
   typeAction: TypeAction,

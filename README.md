@@ -172,8 +172,8 @@ npx expo start -c
   avant et une après. Pas de suppression de photo.
 - **Signature** : accessible depuis le récapitulatif, grisée tant que le compte rendu est incomplet.
 - **Profil** : "Technicien chauffagiste" est un texte fixe, la fonction n'existe pas dans le modèle de données.
-- **Valeurs provisoires** : le nombre d'actions en attente et l'indicateur "Hors ligne" (`src/features/accueil/donneesTest.ts`)
-  seront remplacés par le travail hors ligne.
+- **Valeurs provisoires** : le nombre d'actions et l'indicateur "Hors ligne" affichés dans l'en-tête
+  et le profil utilisent encore des données de test.
 
 ### Stockage hors ligne
 
@@ -185,9 +185,10 @@ npx expo start -c
   l'action côté écran.
 - `src/offline/synchronisation.ts` envoie les actions au retour du réseau, dans l'ordre
   chronologique. Il vérifie l'idempotence avec `actionsRecues` avant chaque `PATCH`.
-- Les actions en erreur restent dans la file et arrêtent la synchronisation. Une
-  intervention terminée n'est purgée du cache que si toutes ses actions sont envoyées
-  et que le serveur confirme son statut `TERMINEE`.
+- Les actions en erreur restent dans la file et arrêtent la synchronisation. Les actions
+  d'une intervention terminée ne sont purgées de la file que si elles sont toutes envoyées
+  et que le serveur confirme son statut `TERMINEE`. L'intervention complète reste dans le
+  cache pour rester consultable hors ligne.
 
 ### API pour l'écran de synchronisation
 
@@ -199,7 +200,8 @@ npx expo start -c
 - `libelleAction(action)` : produit un libellé lisible pour une action.
 
 Exemple : `import { useEtatReseau, useFileSynchro, relancerSynchro, libelleAction } from '../offline';`
-L'écran de synchronisation reste à raccorder à ces exports.
+L'écran `src/app/(onglets)/synchro.tsx` affiche l'état du réseau, la file d'actions et
+permet de relancer manuellement la synchronisation.
 
 ### Workflow Git
 

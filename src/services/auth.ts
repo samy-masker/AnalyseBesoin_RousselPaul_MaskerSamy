@@ -1,8 +1,9 @@
-// src/services/auth.ts
-
-
-import { Technicien } from '../types';
+import * as SecureStore from 'expo-secure-store';
+import type { Technicien } from '../types';
 import { apiAuth } from './api-auth';
+import { messageErreur } from './helperReseau';
+
+const CLE_TOKEN = 'thermia-token';
 
 export type ResultatConnexion =
   | { ok: true; technicien: Technicien }
@@ -22,11 +23,11 @@ export async function seConnecter(
 
   let utilisateur;
   try {
-    utilisateur = await apiAuth.parIdentifiant(identifiant);
-  } catch (e) {
+    utilisateur = await apiAuth.parIdentifiant(identifiant.trim());
+  } catch (erreur) {
     return {
       ok: false,
-      erreur: 'Impossible de joindre le serveur.',
+      erreur: messageErreur(erreur, 'Impossible de joindre le serveur.'),
     };
   }
   if (!utilisateur) {
@@ -36,14 +37,36 @@ export async function seConnecter(
     return { ok: false, erreur: 'Mot de passe incorrect.' };
   }
 
-  const { motDePasse: _ignore, ...technicien } = utilisateur;
+  const { motDePasse: _motDePasse, ...technicien } = utilisateur;
+  try {
+    await SecureStore.setItemAsync(CLE_TOKEN, technicien.token);
+  } catch (erreur) {
+    return {
+      ok: false,
+      erreur: `Connexion validée, mais impossible d'enregistrer la session : ${messageErreur(
+        erreur,
+        'erreur de stockage.'
+      )}`,
+    };
+  }
+
   return { ok: true, technicien };
 }
 
 export async function seDeconnecter(): Promise<void> {
-
+  await SecureStore.deleteItemAsync(CLE_TOKEN);
 }
 
 export async function getTechnicienCourant(): Promise<Technicien | null> {
-  return null;
+  const token = await SecureStore.getItemAsync(CLE_TOKEN);
+  if (!token) return null;
+
+  const utilisateur = await apiAuth.parToken(token);
+  if (!utilisateur) {
+    await SecureStore.deleteItemAsync(CLE_TOKEN);
+    return null;
+  }
+
+  const { motDePasse: _motDePasse, ...technicien } = utilisateur;
+  return technicien;
 }

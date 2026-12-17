@@ -3,16 +3,19 @@
 // La vérification des transitions est dans regles.ts, appelée par intervention.ts.
 
 import { Intervention } from '../types';
-import { http } from './helperReseau';
+import { ErreurReseau, http } from './helperReseau';
 
 export const apiIntervention = {
   toutes: () => http.get<Intervention[]>('/interventions'),
 
   parId: async (id: string): Promise<Intervention | null> => {
     try {
-      return await http.get<Intervention>(`/interventions/${id}`);
-    } catch {
-      return null; // 404 = null, cohérent avec le contrat
+      return await http.get<Intervention>(
+        `/interventions/${encodeURIComponent(id)}`
+      );
+    } catch (erreur) {
+      if (erreur instanceof ErreurReseau && erreur.status === 404) return null;
+      throw erreur;
     }
   },
 
@@ -23,5 +26,8 @@ export const apiIntervention = {
    * notre état local est toujours autoritaire.
    */
   remplacer: (id: string, intervention: Intervention) =>
-    http.patch<Intervention>(`/interventions/${id}`, intervention),
+    http.patch<Intervention>(
+      `/interventions/${encodeURIComponent(id)}`,
+      intervention
+    ),
 };

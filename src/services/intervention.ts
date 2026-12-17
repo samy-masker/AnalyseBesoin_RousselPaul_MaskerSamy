@@ -95,23 +95,25 @@ export async function getInterventionsDuJour(
   let toutes: Intervention[];
   try {
     toutes = await apiIntervention.toutes();
-    const locales = await lireInterventionsLocales<Intervention>();
-    const file = await lireFile();
-    const idsEnAttente = new Set(
-      file
-        .filter((action) =>
-          action.etat === 'EN_ATTENTE' ||
-          action.etat === 'EN_COURS' ||
-          action.etat === 'ERREUR'
-        )
-        .map((action) => action.interventionId)
-    );
-    const mergees = toutes.map((serveur) => {
-      if (!idsEnAttente.has(serveur.id)) return serveur;
-      return locales.find((locale) => locale.id === serveur.id) ?? serveur;
+    toutes = await avecVerrou('interventions', async () => {
+      const locales = await lireInterventionsLocales<Intervention>();
+      const file = await lireFile();
+      const idsEnAttente = new Set(
+        file
+          .filter((action) =>
+            action.etat === 'EN_ATTENTE' ||
+            action.etat === 'EN_COURS' ||
+            action.etat === 'ERREUR'
+          )
+          .map((action) => action.interventionId)
+      );
+      const mergees = toutes.map((serveur) => {
+        if (!idsEnAttente.has(serveur.id)) return serveur;
+        return locales.find((locale) => locale.id === serveur.id) ?? serveur;
+      });
+      await enregistrerInterventionsLocales(mergees);
+      return mergees;
     });
-    await enregistrerInterventionsLocales(mergees);
-    toutes = mergees;
 
     try {
       const clients = await http.get<Client[]>('/clients');

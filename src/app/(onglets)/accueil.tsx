@@ -72,8 +72,8 @@ function Erreur({ onReessayer }: { onReessayer: () => void }) {
       <View style={styles.contenuErreur}>
         <View style={styles.carteErreur}>
           <Text style={styles.erreurTitre}>Impossible de charger votre journée</Text>
-          <Text style={styles.erreurTexte}>Le téléphone n'a pas de réseau et votre journée n'a pas encore été chargée.</Text>
-          <Text style={styles.erreurTexte}>Rapprochez-vous d'une zone couverte ou connectez-vous au Wi-Fi.</Text>
+          <Text style={styles.erreurTexte}>Le téléphone n&apos;a pas de réseau et votre journée n&apos;a pas encore été chargée.</Text>
+          <Text style={styles.erreurTexte}>Rapprochez-vous d&apos;une zone couverte ou connectez-vous au Wi-Fi.</Text>
         </View>
         <BoutonSecondaire texte="Réessayer" icone="sync" onPress={onReessayer} />
       </View>
@@ -97,7 +97,7 @@ export default function Accueil() {
         <BandeauHaut />
         <View style={styles.vide}>
           <Ionicons name="calendar-outline" size={64} color={couleurs.encreSecondaire} />
-          <Text style={styles.videTitre}>Aucune intervention aujourd'hui</Text>
+          <Text style={styles.videTitre}>Aucune intervention aujourd&apos;hui</Text>
           <Text style={styles.videTexte}>Votre planificateur ne vous a rien attribué pour le moment.</Text>
           <BoutonSecondaire texte="Actualiser" icone="sync" onPress={recharger} />
         </View>

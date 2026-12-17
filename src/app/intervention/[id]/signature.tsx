@@ -123,7 +123,7 @@ export default function Signature() {
         {message && <Text style={styles.erreur}>{message}</Text>}
 
         <Text style={styles.info}>
-          La signature prouve le passage du technicien. Elle n'a pas de valeur juridique en première version.
+          La signature prouve le passage du technicien. Elle n&apos;a pas de valeur juridique en première version.
         </Text>
       </ScrollView>
 

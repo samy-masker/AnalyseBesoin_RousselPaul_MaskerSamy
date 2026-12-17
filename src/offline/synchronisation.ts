@@ -3,21 +3,13 @@ import NetInfo from '@react-native-community/netinfo';
 import { Intervention } from '../types';
 import { http } from '../services/helperReseau';
 import {
-  lireInterventionsLocales,
-  enregistrerInterventionsLocales,
-  CLE_FILE_ACTIONS,
   lireFile,
+  modifierFile,
   mettreAJourAction,
 } from './fileActions';
-import { ecrire, lire } from './stockage';
 
-export type LigneMinimale = {
-  id: string;
-  statut: 'TERMINEE';
-  heureCloture: string | null;
-};
-
-let synchronisationEnCours = false;
+let synchronisationEnCours: Promise<void> | null = null;
+let synchronisationDemandee = false;
 let ecouteurDemarre = false;
 
 async function estEnLigne(): Promise<boolean> {
@@ -112,76 +104,93 @@ async function purgerSiTerminee(interventionId: string): Promise<void> {
   }
   if (serveur.statut !== 'TERMINEE') return;
 
-  const locales = await lireInterventionsLocales<Intervention>();
-  const intervention = locales.find((item) => item.id === interventionId);
-  if (!intervention) return;
+  let purgeEffectuee = false;
+  await modifierFile((fileActuelle) => {
+    const actionsActuelles = fileActuelle.filter(
+      (action) => action.interventionId === interventionId
+    );
+    if (
+      actionsActuelles.length === 0 ||
+      !actionsActuelles.every((action) => action.etat === 'ENVOYE')
+    ) {
+      return fileActuelle;
+    }
 
-  const lignes =
-    (await lire<LigneMinimale[]>('lignesInterventions')) ?? [];
-  await ecrire(
-    'lignesInterventions',
-    [
-      ...lignes.filter((ligne) => ligne.id !== interventionId),
-      {
-        id: interventionId,
-        statut: 'TERMINEE',
-        heureCloture: serveur.heureCloture ?? intervention.heureCloture ?? null,
-      },
-    ]
-  );
-  await enregistrerInterventionsLocales(
-    locales.filter((item) => item.id !== interventionId)
-  );
+    purgeEffectuee = true;
+    return fileActuelle.filter(
+      (action) => action.interventionId !== interventionId
+    );
+  });
 
-  await ecrire(
-    CLE_FILE_ACTIONS,
-    file.filter((action) => action.interventionId !== interventionId)
-  );
+  if (!purgeEffectuee) return;
 }
 
-export async function synchroniser(): Promise<void> {
-  if (synchronisationEnCours) return;
-  if (!(await estEnLigne())) return;
-
-  synchronisationEnCours = true;
-  try {
-    const file = await lireFile();
-    for (const action of file) {
-      if (action.etat !== 'EN_ATTENTE' && action.etat !== 'ERREUR') continue;
-
-      await mettreAJourAction(action.id, 'EN_COURS');
-      try {
-        await appliquerSurServeur(action);
-        await mettreAJourAction(action.id, 'ENVOYE');
-      } catch (erreur) {
-        const actuelle = await lireFile();
-        const courante = actuelle.find((item) => item.id === action.id);
-        await mettreAJourAction(
-          action.id,
-          'ERREUR',
-          courante ? courante.tentatives + 1 : action.tentatives + 1
-        );
-        console.warn(
-          `[sync] action ${action.id} en erreur:`,
-          erreur instanceof Error ? erreur.message : erreur
-        );
-        break;
-      }
+async function synchroniserUnePasse(): Promise<boolean> {
+  const fileInitiale = await lireFile();
+  for (const action of fileInitiale) {
+    if (action.etat === 'EN_COURS') {
+      await mettreAJourAction(action.id, 'ERREUR', action.tentatives + 1);
     }
-
-    const interventionsSynch = [
-      ...new Set(
-        (await lireFile())
-          .filter((action) => action.etat === 'ENVOYE')
-          .map((action) => action.interventionId)
-      ),
-    ];
-    for (const interventionId of interventionsSynch) {
-      await purgerSiTerminee(interventionId);
-    }
-  } finally {
-    synchronisationEnCours = false;
   }
+
+  let succes = true;
+  const file = await lireFile();
+  for (const action of file) {
+    if (action.etat !== 'EN_ATTENTE' && action.etat !== 'ERREUR') continue;
+
+    await mettreAJourAction(action.id, 'EN_COURS');
+    try {
+      await appliquerSurServeur(action);
+      await mettreAJourAction(action.id, 'ENVOYE');
+    } catch (erreur) {
+      const actuelle = await lireFile();
+      const courante = actuelle.find((item) => item.id === action.id);
+      await mettreAJourAction(
+        action.id,
+        'ERREUR',
+        courante ? courante.tentatives + 1 : action.tentatives + 1
+      );
+      console.warn(
+        `[sync] action ${action.id} en erreur:`,
+        erreur instanceof Error ? erreur.message : erreur
+      );
+      succes = false;
+      break;
+    }
+  }
+
+  const interventionsSynch = [
+    ...new Set(
+      (await lireFile())
+        .filter((action) => action.etat === 'ENVOYE')
+        .map((action) => action.interventionId)
+    ),
+  ];
+  for (const interventionId of interventionsSynch) {
+    await purgerSiTerminee(interventionId);
+  }
+  return succes;
+}
+
+async function executerSynchronisation(): Promise<void> {
+  let succes = true;
+  do {
+    synchronisationDemandee = false;
+    if (!(await estEnLigne())) return;
+    succes = await synchroniserUnePasse();
+  } while (succes && synchronisationDemandee);
+}
+
+export function synchroniser(): Promise<void> {
+  if (synchronisationEnCours) {
+    synchronisationDemandee = true;
+    return synchronisationEnCours;
+  }
+
+  synchronisationEnCours = executerSynchronisation().finally(() => {
+    synchronisationEnCours = null;
+  });
+  return synchronisationEnCours;
 }
 
 export async function relancerSynchro(): Promise<void> {

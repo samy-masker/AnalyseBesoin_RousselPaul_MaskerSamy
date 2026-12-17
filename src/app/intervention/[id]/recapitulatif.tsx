@@ -192,7 +192,7 @@ export default function Recapitulatif() {
           desactive={champsManquants.length > 0 || !cloturable}
           onPress={() => router.push(`/intervention/${id}/signature` as Href)}
         />
-        {champsManquants.length > 0 && <Text style={styles.info}>Remplissez d'abord le compte rendu pour faire signer le client.</Text>}
+        {champsManquants.length > 0 && <Text style={styles.info}>Remplissez d&apos;abord le compte rendu pour faire signer le client.</Text>}
       </ScrollView>
 
       {/* ----- Barre du bas ----- */}

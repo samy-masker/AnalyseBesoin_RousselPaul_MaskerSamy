@@ -313,6 +313,63 @@ describe('synchronisation hors ligne', () => {
     expect(mockHttpPatch).toHaveBeenCalledWith('/interventions/i1', maj);
   });
 
+  it('reprend une action restée EN_COURS après un arrêt', async () => {
+    const maj = intervention({ statut: 'SUR_PLACE' });
+    const action = await empilerAction('i1', 'STATUT', { intervention: maj });
+    await mettreAJourAction(action.id, 'EN_COURS');
+    mockHttpGet.mockImplementation(async (chemin: string) => {
+      if (chemin === `/actionsRecues/${action.id}`) return { id: action.id };
+      if (chemin === '/interventions/i1') return intervention();
+      throw new Error(`Route inattendue: ${chemin}`);
+    });
+    mockHttpPatch.mockResolvedValue(maj);
+
+    await synchroniser();
+
+    await expect(lireFile()).resolves.toMatchObject([
+      expect.objectContaining({ id: action.id, etat: 'ENVOYE', tentatives: 1 }),
+    ]);
+  });
+
+  it('traite les actions ajoutées pendant une synchronisation sans envoyer deux fois la première', async () => {
+    const maj1 = intervention({ statut: 'SUR_PLACE' });
+    const maj2 = intervention({ id: 'i2', statut: 'TERMINEE' });
+    await empilerAction('i1', 'STATUT', { intervention: maj1 });
+
+    let libererPatch!: () => void;
+    let signalerPatchDemarre!: () => void;
+    const patchDemarre = new Promise<void>((resolve) => {
+      signalerPatchDemarre = resolve;
+    });
+    const attentePatch = new Promise<void>((resolve) => {
+      libererPatch = resolve;
+    });
+    mockHttpGet.mockImplementation(async (chemin: string) => {
+      if (chemin.startsWith('/actionsRecues/')) return { id: 'recu' };
+      if (chemin === '/interventions/i1') return intervention();
+      if (chemin === '/interventions/i2') return intervention({ id: 'i2' });
+      throw new Error(`Route inattendue: ${chemin}`);
+    });
+    mockHttpPatch.mockImplementationOnce(async () => {
+      signalerPatchDemarre();
+      await attentePatch;
+      return maj1;
+    }).mockResolvedValue(maj2);
+
+    const premiereSynchronisation = synchroniser();
+    await patchDemarre;
+    await empilerAction('i2', 'STATUT', { intervention: maj2 });
+    const secondeSynchronisation = synchroniser();
+    libererPatch();
+    await Promise.all([premiereSynchronisation, secondeSynchronisation]);
+
+    expect(mockHttpPatch).toHaveBeenCalledTimes(2);
+    await expect(lireFile()).resolves.toMatchObject([
+      expect.objectContaining({ id: 'action-test-1', etat: 'ENVOYE' }),
+      expect.objectContaining({ id: 'action-test-2', etat: 'ENVOYE' }),
+    ]);
+  });
+
   // Après un échec serveur, la boucle doit conserver l'action en ERREUR
   // et ne pas tenter les actions placées derrière elle.
   it('place une action en ERREUR et arrête les actions suivantes', async () => {
@@ -362,15 +419,58 @@ describe('synchronisation hors ligne', () => {
 
     await synchroniser();
 
-    await expect(lireInterventionsLocales()).resolves.toEqual([]);
+    await expect(lireInterventionsLocales()).resolves.toEqual([termine]);
     await expect(lireFile()).resolves.toEqual([]);
-    await expect(lire<{ id: string }[]>('lignesInterventions')).resolves
-      .toEqual([
-        {
-          id: 'i1',
-          statut: 'TERMINEE',
-          heureCloture: '2026-12-16T12:00:00',
-        },
-      ]);
+  });
+
+  it('ne perd pas une action ajoutée pendant la purge de la file', async () => {
+    const termine = intervention({
+      statut: 'TERMINEE',
+      heureCloture: '2026-12-16T12:00:00',
+    });
+    await enregistrerInterventionsLocales([termine]);
+    await ecrire(CLE_FILE_ACTIONS, [
+      {
+        id: 'action-terminee',
+        interventionId: 'i1',
+        typeAction: 'STATUT',
+        payload: { intervention: termine },
+        etat: 'ENVOYE',
+        horodatage: '2026-12-16T11:59:00.000Z',
+        tentatives: 1,
+      },
+    ]);
+
+    let terminerLectureServeur!: (value: Intervention) => void;
+    let signalerLectureServeur!: () => void;
+    const lectureServeurDemarree = new Promise<void>((resolve) => {
+      signalerLectureServeur = resolve;
+    });
+    const lectureServeur = new Promise<Intervention>((resolve) => {
+      terminerLectureServeur = resolve;
+    });
+    mockHttpGet.mockImplementation((chemin: string) => {
+      if (chemin === '/interventions/i1') {
+        signalerLectureServeur();
+        return lectureServeur;
+      }
+      throw new Error(`Route inattendue: ${chemin}`);
+    });
+
+    const synchronisation = synchroniser();
+    await lectureServeurDemarree;
+    const nouvelleAction = await empilerAction('i2', 'COMPTE_RENDU', {
+      contenu: 'À transmettre',
+    });
+    terminerLectureServeur(termine);
+    await synchronisation;
+
+    await expect(lireFile()).resolves.toMatchObject([
+      expect.objectContaining({
+        id: nouvelleAction.id,
+        interventionId: 'i2',
+        etat: 'EN_ATTENTE',
+      }),
+    ]);
   });
 });

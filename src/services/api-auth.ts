@@ -15,4 +15,11 @@ export const apiAuth = {
     );
     return liste[0] ?? null;
   },
+
+  parToken: async (token: string): Promise<TechnicienAPI | null> => {
+    const liste = await http.get<TechnicienAPI[]>(
+      `/techniciens?token=${encodeURIComponent(token)}`
+    );
+    return liste[0] ?? null;
+  },
 };

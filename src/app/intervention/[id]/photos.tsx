@@ -90,7 +90,7 @@ export default function Photos() {
 
       <ScrollView contentContainerStyle={styles.defilement}>
         <Text style={styles.consigne}>
-          Photographiez l'installation avant et après les travaux. Pas de personnes ni d'objets personnels. Prévenez le client.
+          Photographiez l&apos;installation avant et après les travaux. Pas de personnes ni d&apos;objets personnels. Prévenez le client.
         </Text>
 
         {message && <Text style={styles.erreur}>{message}</Text>}
@@ -130,7 +130,7 @@ export default function Photos() {
           )}
         </View>
 
-        <Text style={styles.info}>Les photos restent dans l'application, pas dans votre galerie.</Text>
+        <Text style={styles.info}>Les photos restent dans l&apos;application, pas dans votre galerie.</Text>
       </ScrollView>
 
       {/* ----- Barre du bas ----- */}
