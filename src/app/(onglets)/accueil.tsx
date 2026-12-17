@@ -9,7 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BoutonPrincipal, BoutonSecondaire, EnteteAppli, LigneIntervention } from '../../components';
 import { AnneauProgression } from '../../features/accueil/AnneauProgression';
-import { HORS_LIGNE_TEST } from '../../features/accueil/donneesTest';
+import { useEtatReseau } from '../../offline';
 import { debutDe, depuisDe, enHeure, enMinutes, estChantier, finDe } from '../../features/interventions/outils';
 import { useInterventionsDuJour } from '../../features/interventions/useInterventionsDuJour';
 import { useOuvrirFiche } from '../../features/interventions/navigation';
@@ -82,6 +82,8 @@ function Erreur({ onReessayer }: { onReessayer: () => void }) {
 }
 
 export default function Accueil() {
+  // Vrai état du réseau (plus de valeur de test)
+  const horsLigne = useEtatReseau() === 'HORS_LIGNE';
   // Le hook renvoie 4 choses ; on les récupère d'un coup entre accolades.
   const { interventions, clients, etat, recharger } = useInterventionsDuJour();
   const ouvrirFiche = useOuvrirFiche(); // appelée avant les "return" : un hook ne se place jamais après
@@ -133,7 +135,7 @@ export default function Accueil() {
       <ScrollView contentContainerStyle={styles.defilement}>
         {/* ----- Bandeau bleu nuit : barre, mode hors ligne, avancement ----- */}
         <BandeauHaut grand>
-          {HORS_LIGNE_TEST && (
+          {horsLigne && (
             <Text style={styles.horsLigne}>
               <Text style={styles.horsLigneMot}>Hors ligne</Text>  vos données sont enregistrées
             </Text>
