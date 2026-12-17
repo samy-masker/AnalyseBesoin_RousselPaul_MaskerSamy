@@ -60,8 +60,17 @@ async function persisterEtEmpiler(
   typeAction: 'STATUT' | 'COMPTE_RENDU' | 'PIECES' | 'PHOTO' | 'SIGNATURE',
   payload: unknown
 ): Promise<void> {
+  const clients = (await lire<Client[]>('clients')) ?? [];
+  const clientNom = clients.find(
+    (client) => client.id === intervention.clientId
+  )?.nom;
+  const payloadAvecContexte =
+    payload && typeof payload === 'object'
+      ? { ...payload, clientNom }
+      : { valeur: payload, clientNom };
+
   await mettreAJourCache(intervention);
-  await empilerAction(intervention.id, typeAction, payload);
+  await empilerAction(intervention.id, typeAction, payloadAvecContexte);
   declencherSynchro();
 }
 

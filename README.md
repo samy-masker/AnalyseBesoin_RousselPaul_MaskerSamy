@@ -189,6 +189,18 @@ npx expo start -c
   intervention terminée n'est purgée du cache que si toutes ses actions sont envoyées
   et que le serveur confirme son statut `TERMINEE`.
 
+### API pour l'écran de synchronisation
+
+`src/offline/index.ts` exporte les fonctions destinées aux écrans :
+
+- `useEtatReseau()` : retourne `EN_LIGNE` ou `HORS_LIGNE`.
+- `useFileSynchro()` : expose les actions, le nombre en attente, l'activité et les erreurs.
+- `relancerSynchro()` : relance manuellement l'envoi de la file.
+- `libelleAction(action)` : produit un libellé lisible pour une action.
+
+Exemple : `import { useEtatReseau, useFileSynchro, relancerSynchro, libelleAction } from '../offline';`
+L'écran de synchronisation reste à raccorder à ces exports.
+
 ### Workflow Git
 
 Branches, pull requests, "Squash and merge" : voir `docs/09-workflow-git.md`.

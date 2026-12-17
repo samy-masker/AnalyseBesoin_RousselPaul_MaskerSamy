@@ -1,6 +1,24 @@
 // src/offline/offline.test.ts
 // Tests unitaires pour le stockage hors ligne et la synchronisation.
 
+import type { Intervention } from '../types';
+import {
+  CLE_FILE_ACTIONS,
+  empilerAction,
+  enregistrerInterventionsLocales,
+  lireFile,
+  lireInterventionsLocales,
+  mettreAJourAction,
+} from './fileActions';
+import { libelleAction } from './hooks';
+import {
+  avecVerrou,
+  ecrire,
+  lire,
+  supprimer,
+} from './stockage';
+import { synchroniser } from './synchronisation';
+
 const mockValeursAsyncStorage = new Map<string, string>();
 let mockUuidCounter = 0;
 
@@ -45,24 +63,6 @@ jest.mock('../services/helperReseau', () => ({
     patch: (...args: unknown[]) => mockHttpPatch(...args),
   },
 }));
-
-import type { Intervention } from '../types';
-import {
-  CLE_FILE_ACTIONS,
-  empilerAction,
-  enregistrerInterventionsLocales,
-  lireFile,
-  lireInterventionsLocales,
-  mettreAJourAction,
-} from './fileActions';
-import { libelleAction } from './hooks';
-import {
-  avecVerrou,
-  ecrire,
-  lire,
-  supprimer,
-} from './stockage';
-import { synchroniser } from './synchronisation';
 
 function intervention(
   modifications: Partial<Intervention> = {}
@@ -201,13 +201,13 @@ describe('libellés de synchronisation', () => {
       id: 'a2',
       interventionId: 'i1',
       typeAction: 'PHOTO' as const,
-      payload: { photo: { type: 'AVANT' as const } },
+      payload: { photo: { type: 'AVANT' as const }, clientNom: 'M. Rey' },
       etat: 'EN_ATTENTE' as const,
       horodatage: '2026-12-16T12:00:00.000Z',
       tentatives: 0,
     };
 
-    expect(libelleAction(action)).toContain('Photo avant');
+    expect(libelleAction(action)).toBe('Photo avant - M. Rey');
   });
 
   it('identifie une pièce ou un compte rendu', () => {

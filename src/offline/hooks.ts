@@ -79,6 +79,7 @@ export function libelleAction(action: ActionEnAttente): string {
           motif?: string;
           statut?: string;
         };
+        clientNom?: string;
         contenu?: string;
         piecesUtilisees?: unknown[];
         photo?: {
@@ -89,9 +90,11 @@ export function libelleAction(action: ActionEnAttente): string {
     | undefined;
 
   const intervention = payload?.intervention;
-  const contexte = intervention?.motif
-    ? ` - ${intervention.motif}`
-    : ` - intervention ${action.interventionId}`;
+  const contexte = payload?.clientNom
+    ? ` - ${payload.clientNom}`
+    : intervention?.motif
+      ? ` - ${intervention.motif}`
+      : ` - intervention ${action.interventionId}`;
 
   switch (action.typeAction) {
     case 'STATUT':
