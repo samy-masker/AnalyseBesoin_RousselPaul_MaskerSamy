@@ -5,20 +5,20 @@
 //   Sur place / Chantier en cours -> le compte rendu (à venir, PR suivante).
 // Le nom du fichier "[id].tsx" (entre crochets) veut dire : l'adresse est /intervention/<un identifiant>.
 // ============================================================
-import { useEffect, useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BadgeStatut, BoutonPrincipal, BoutonSecondaire, FriseStatut } from '../../components';
 import {
-  adresseComplete, DUREE_PAR_DEFAUT_MIN, debutDe, estChantier, finDe, formaterDuree, heureDe,
+  adresseComplete, debutDe, estChantier, finDe, formaterDuree, heureDe,
 } from '../../features/interventions/outils';
 import { getNomComplet } from '../../features/session/session';
 import { changerStatut, getClient, getIntervention } from '../../services/intervention';
 import { couleurs, espace, rayons, typo } from '../../theme';
-import { LABELS_SOUS_STATUT } from '../../types';
 import type { Client, Intervention, Statut } from '../../types';
+import { LABELS_SOUS_STATUT } from '../../types';
 
 // Dans quelle étape de la frise (0 à 3) se trouve-t-on ?
 function etapeDe(statut: Statut): number {
@@ -176,7 +176,7 @@ export default function Fiche() {
               {chantier && intervention.dateDebut && intervention.dateFin ? (
                 <LigneInfo libelle="Chantier" valeur={`Du ${jourDe(intervention.dateDebut)} au ${jourDe(intervention.dateFin)}`} />
               ) : (
-                <LigneInfo libelle="Durée prévue" valeur={formaterDuree(DUREE_PAR_DEFAUT_MIN)} />
+                <LigneInfo libelle="Durée prévue" valeur={formaterDuree(intervention.dureePrevue)} />
               )}
               <LigneInfo libelle="Technicien responsable" valeur={`${getNomComplet()} (vous)`} />
             </View>
